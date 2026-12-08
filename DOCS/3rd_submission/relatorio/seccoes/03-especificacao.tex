@@ -1,0 +1,38 @@
+%==========================================================
+\section{Especificação em Dafny}\label{sec:especificacao}
+
+\porfazer{J1, José}{Parágrafo de abertura: o que é \textit{design by contract} e como o usamos (tipos e predicados que dão
+nome às regras do domínio; pré-condições = o que o chamador tem de garantir; pós-condições = o que o método promete;
+invariantes de classe e de ciclo). Valores em cêntimos (\texttt{nat}), para evitar arredondamentos com \texttt{real}.
+Usar os mesmos nomes do glossário da Entrega~2 (Viagem, Proposta, Opção, Extra, Membro, Organizador\ldots).}
+
+Em cada subsecção mostramos só os contratos: assinaturas, \texttt{requires}, \texttt{ensures}, \texttt{invariant} e os
+predicados que lhes dão nome. A implementação está na Secção~\ref{sec:implementacao}.
+
+%----------------------------------------------------------
+\subsection{F1. Total por pessoa (UC-02)}\label{sec:spec-f1}
+
+\porfazer{G1, Gonçalo}{Contratos em \texttt{dafny/TotalPorPessoa.dfy}. Pelo menos: (i) o total é a soma do preço e dos
+extras conhecidos de todas as opções escolhidas e não cortadas; (ii) uma opção com extras por confirmar conta no total e
+fica assinalada, nunca é omitida (2a); (iii) o aviso de limite é dado se e só se há limite e o total o passa (4, 4a, 4b);
+(iv) cortar um item tira exatamente o seu valor e o item continua na proposta como cortado; repor volta ao total anterior
+(*b); (v) mudar o preço de uma opção só muda o total pela diferença (*a). Mostrar os contratos com
+\texttt{\textbackslash lstinputlisting[linerange=...]\{../dafny/TotalPorPessoa.dfy\}} ou com um excerto em \texttt{lstlisting}.}
+
+%----------------------------------------------------------
+\subsection{F2. Decisão do grupo (UC-04)}\label{sec:spec-f2}
+
+\porfazer{T2, Tiago}{Contratos em \texttt{dafny/DecisaoGrupo.dfy}. Pelo menos: (i) invariante: só membros do grupo têm
+respostas, e cada resposta refere-se a uma versão da proposta; (ii) «quem falta» é exatamente o conjunto de membros sem
+resposta à versão atual (5, 5a); (iii) alterar um item ou subir um preço cria uma nova versão e as respostas anteriores
+deixam de contar como aceitação (*a, *b); (iv) os itens com divergência são exatamente os que algum membro não aceita
+(4a); (v) só o organizador regista a decisão, que fica ligada à versão atual, mesmo com membros em falta (6, 6b).}
+
+%----------------------------------------------------------
+\subsection{F3. Limites da viagem (UC-01)}\label{sec:spec-f3}
+
+\porfazer{Jo1, João}{Contratos em \texttt{dafny/LimitesViagem.dfy}. Pelo menos: (i) a janela de datas é válida (início
+$\le$ fim) e o limite por pessoa, quando existe, é positivo; (ii) sem limite, nenhuma opção é comparada com um limite
+(1a, garantia mínima); (iii) uma opção está fora da janela se e só se alguma das suas datas está fora (3a); (iv) depois de
+mudar a janela, as opções assinaladas são exatamente as que ficaram fora e nenhuma opção é apagada (*a). Datas como dias
+(\texttt{nat}) desde uma data de referência.}

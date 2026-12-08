@@ -1,0 +1,20 @@
+%==========================================================
+\section{Rastreabilidade inversa}\label{sec:rastreabilidade}
+
+Para cada cláusula formal (\texttt{requires}, \texttt{ensures}, \texttt{invariant}, predicado), dizemos em linguagem natural
+o requisito que codifica e de onde vem (passo ou extensão do caso de uso, história, garantia). Cada tabela foi escrita por
+quem \textbf{não} escreveu os contratos, a partir só do código Dafny, e depois comparada com o caso de uso: uma cláusula que
+não se consegue traduzir num requisito, ou um requisito sem cláusula, é assinalado.
+
+\porfazer{J2, J3, G2}{Uma tabela por funcionalidade, com colunas: \textit{Cláusula} (nome e linha no \texttt{.dfy}) $|$
+\textit{O que diz, em português} $|$ \textit{Requisito} (UC, passo/extensão, US, garantia). No fim de cada tabela, uma
+frase com o que não ficou coberto (requisitos sem cláusula) e porquê.}
+
+\subsection{F1. Total por pessoa}\label{sec:rast-f1}
+\porfazer{J2, José}{Tabela de F1, lida a partir de \texttt{TotalPorPessoa.dfy}.}
+
+\subsection{F2. Decisão do grupo}\label{sec:rast-f2}
+\porfazer{G2, Gonçalo}{Tabela de F2, lida a partir de \texttt{DecisaoGrupo.dfy}.}
+
+\subsection{F3. Limites da viagem}\label{sec:rast-f3}
+\porfazer{J3, José}{Tabela de F3, lida a partir de \texttt{LimitesViagem.dfy}.}

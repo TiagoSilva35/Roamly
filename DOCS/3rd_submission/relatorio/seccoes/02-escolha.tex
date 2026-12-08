@@ -1,0 +1,29 @@
+%==========================================================
+\section{A nossa escolha}\label{sec:escolha}
+
+\porfazer{J1, José}{Identificar as funcionalidades críticas da Entrega~2 escolhidas para tratamento formal e
+\textbf{justificar} a escolha (obrigatório no enunciado). Para cada uma: de que caso de uso e histórias vem, que garantia do
+caso de uso protege (garantia mínima ou de sucesso), o que corre mal para o grupo se estiver errada (evidência das
+entrevistas, \texttt{\textbackslash reg\{UE06\}}, etc.) e porque se presta a contratos (regras exatas sobre dinheiro, conjuntos e estados, e
+não sobre interface). Dizer também o que ficou de fora e porquê (p.\,ex., ler preços dos sites, que depende de sistemas
+externos). A proposta de partida está na Tabela~\ref{tab:escolha}; confirmar na primeira reunião.}
+
+\begin{table}[H]
+\centering\small
+\caption{Funcionalidades propostas para tratamento formal}\label{tab:escolha}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{2.1cm}L>{\ttfamily\footnotesize}l@{}}
+\toprule
+\textbf{Funcionalidade} & \textbf{Origem} & \textbf{Porque é crítica} & \multicolumn{1}{l}{\normalfont\textbf{Ficheiro}} \\
+\midrule
+F1. Total por pessoa & UC-02; US-06, US-09, US-10 &
+  É o número com que o grupo decide. Um extra omitido ou um item cortado mal somado é a surpresa na página de pagamento
+  \reg{UE07, U0-08}. Garantia mínima: «nenhum custo conhecido fica fora do total». & TotalPorPessoa.dfy \\
+F2. Decisão do grupo & UC-04; US-14, US-15, US-16, US-18, US-31 &
+  Todos têm de ver a mesma versão da proposta; respostas dadas a uma versão antiga não podem contar como aceitação da nova
+  (*a, *b). «Quem falta» tem de ser exatamente quem não respondeu \reg{UE08}. & DecisaoGrupo.dfy \\
+F3. Limites da viagem & UC-01; US-02, US-28 &
+  Nenhuma opção é comparada com um limite que o organizador não indicou; quando a janela de datas muda, são assinaladas
+  exatamente as opções que ficaram fora (*a) \reg{UE09}. & LimitesViagem.dfy \\
+\bottomrule
+\end{tabularx}
+\end{table}

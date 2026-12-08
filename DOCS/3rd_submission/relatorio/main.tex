@@ -1,0 +1,130 @@
+%==========================================================
+% Roamly · Entrega 3: Prova formal
+% Compilar a partir desta pasta:  latexmk -pdf main.tex
+% Estrutura: enunciado «Deliverable 3 | Formal Proof | 2026»
+%==========================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[portuguese]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{tabularx,longtable,booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage{tcolorbox}
+\usepackage{textcomp}
+\usepackage{float}
+\usepackage{caption}
+\usepackage[nottoc]{tocbibind}
+\usepackage[titletoc,title]{appendix}
+\usepackage{fancyhdr}
+\usepackage{listings}  % código Dafny (\lstinputlisting dos ficheiros de ../dafny/)
+\usepackage{hyperref}
+\tcbuselibrary{breakable, skins}
+
+%---------------------------------------------------------- dados do documento
+\newcommand{\projeto}{Roamly - Wander\&Travel}
+\newcommand{\entrega}{Entrega 3: Prova formal}
+\newcommand{\uc}{Requisitos e Especificações 2026}
+\newcommand{\versao}{0.1}
+\newcommand{\local}{Coimbra}
+% mês e ano da compilação, em português (ex.: «dezembro de 2026»)
+\newcommand{\mesano}{\ifcase\month\or janeiro\or fevereiro\or março\or abril\or maio\or junho\or julho\or agosto\or setembro\or outubro\or novembro\or dezembro\fi\ de \the\year}
+\newcommand{\equipa}{%
+  \begin{tabular}{lll}
+  Tiago Silva      & n.º 2022216215 & \texttt{tds@student.uc.pt} \\
+  Gonçalo Ferreira & n.º 2022210563 & \texttt{uc2022210563@student.uc.pt} \\
+  José Santos      & n.º 2022227876 & \texttt{uc2022227876@student.uc.pt} \\
+  João Coelho      & n.º 2021275030 & \texttt{uc2021275030@student.uc.pt}
+  \end{tabular}}
+
+%---------------------------------------------------------- caminhos
+% figuras das outras pastas da 3.ª entrega
+\graphicspath{{../}}
+
+%---------------------------------------------------------- estilo
+\definecolor{roamly}{HTML}{0E6E68}
+\definecolor{alerta}{HTML}{B3261E}
+\definecolor{pendente}{HTML}{6B7280}
+\hypersetup{colorlinks=true,linkcolor=roamly,urlcolor=roamly,citecolor=roamly,
+  pdftitle={Roamly - Entrega 3: Prova formal}}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.3}
+\setlist{nosep,leftmargin=*}
+\captionsetup{font=small,labelfont=bf}
+
+% referência a um registo de entrevista ou a um breakdown da Entrega 1
+\newcommand{\reg}[1]{{\footnotesize\textcolor{pendente}{(#1)}}}
+
+% trabalho por fazer: \porfazer{G1, Gonçalo}{o que falta}. Apagar todos antes da entrega (J4).
+\newcommand{\porfazer}[2]{%
+  \begin{tcolorbox}[colback=alerta!5,colframe=alerta!70,arc=2pt,boxrule=0.6pt,fontupper=\small]
+  \textbf{Por fazer (#1).} #2
+  \end{tcolorbox}}
+
+%---------------------------------------------------------- Dafny
+\lstdefinelanguage{Dafny}{
+  morekeywords={abstract,array,as,assert,assume,bool,break,by,calc,case,char,class,codatatype,
+    const,constructor,datatype,decreases,else,ensures,exists,export,extends,false,forall,fresh,
+    function,ghost,if,import,in,include,int,invariant,iset,iterator,label,lemma,map,match,method,
+    modifies,modify,module,multiset,nat,new,newtype,null,object,old,opened,predicate,print,
+    reads,real,refines,requires,return,returns,reveal,seq,set,static,string,then,this,trait,
+    true,twostate,type,unchanged,var,while,witness,yield,yields},
+  sensitive=true,
+  morecomment=[l]{//},
+  morecomment=[s]{/*}{*/},
+  morestring=[b]",
+}
+\lstset{
+  language=Dafny,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{roamly}\bfseries,
+  commentstyle=\color{pendente}\itshape,
+  stringstyle=\color{alerta},
+  numbers=left,numberstyle=\tiny\color{pendente},numbersep=6pt,
+  frame=single,rulecolor=\color{pendente!50},
+  breaklines=true,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,tabsize=2,
+  captionpos=b,
+  % acentos nos comentários dos ficheiros .dfy
+  literate={á}{{\'a}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ã}{{\~a}}1 {é}{{\'e}}1 {ê}{{\^e}}1
+           {í}{{\'i}}1 {ó}{{\'o}}1 {ô}{{\^o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1 {ç}{{\c c}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Ó}{{\'O}}1 {Ç}{{\c C}}1 {€}{{\texteuro}}1
+           {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {—}{{---}}1 {–}{{--}}1
+           {∀}{{$\forall$}}1 {≤}{{$\le$}}1 {≥}{{$\ge$}}1,
+}
+\renewcommand{\lstlistingname}{Listagem}
+\renewcommand{\lstlistlistingname}{Lista de listagens}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\projeto}
+\fancyhead[R]{\small\entrega}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+%==========================================================
+
+\begin{document}
+
+\input{seccoes/00-capa}
+
+\tableofcontents
+\lstlistoflistings
+\listoftables
+\clearpage
+
+\input{seccoes/00-introducao}
+\input{seccoes/01-brief}
+\input{seccoes/02-escolha}
+\input{seccoes/03-especificacao}
+\input{seccoes/04-implementacao}
+\input{seccoes/05-rastreabilidade}
+\input{seccoes/06-reflexao-ia}
+\input{seccoes/07-conclusao}
+
+\end{document}
