@@ -22,11 +22,157 @@ fica assinalada, nunca é omitida (2a); (iii) o aviso de limite é dado se e só
 %----------------------------------------------------------
 \subsection{F2. Decisão do grupo (UC-04)}\label{sec:spec-f2}
 
-\porfazer{T2, Tiago}{Contratos em \texttt{dafny/DecisaoGrupo.dfy}. Pelo menos: (i) invariante: só membros do grupo têm
-respostas, e cada resposta refere-se a uma versão da proposta; (ii) «quem falta» é exatamente o conjunto de membros sem
-resposta à versão atual (5, 5a); (iii) alterar um item ou subir um preço cria uma nova versão e as respostas anteriores
-deixam de contar como aceitação (*a, *b); (iv) os itens com divergência são exatamente os que algum membro não aceita
-(4a); (v) só o organizador regista a decisão, que fica ligada à versão atual, mesmo com membros em falta (6, 6b).}
+A decisão do grupo faz-se ao longo de dias, em sessões de pessoas diferentes \reg{UE08}, sobre uma proposta que pode
+mudar entretanto: o organizador troca ou corta um item, ou o preço de uma opção sobe. A especificação gira, por isso, em
+torno de uma ideia que o caso de uso deixava implícita: \textbf{cada resposta pertence a uma versão da proposta}. A
+proposta é um único objeto partilhado (classe \texttt{Proposta}); qualquer alteração depois de partilhar cria uma nova
+versão, as respostas anteriores ficam guardadas (garantia mínima) mas deixam de contar, e «quem falta», «quem aceita» e
+«onde há divergência» são sempre calculados sobre a versão atual.
+
+{\sloppy\paragraph{Tipos e estado.} Os nomes seguem o glossário da Entrega~2. Uma \texttt{Disponibilidade} é
+\texttt{DatasPropostas} ou \texttt{OutrasDatas(inicio, fim)} (passo 3, 3a); uma \texttt{Opiniao} é \texttt{Concordo} ou
+\texttt{PrefiroOutra} (passo 4); uma \texttt{Resposta} junta a versão a que responde, a disponibilidade e uma opinião por
+item; uma \texttt{Decisao} guarda o texto combinado e a versão em que foi registada. A classe guarda o grupo (constantes
+\texttt{organizador} e \texttt{membros}), a proposta (\texttt{versao}, datas, itens, itens cortados com o motivo, preços em
+cêntimos e total por pessoa) e o estado da decisão (respostas, decisão, a quem se enviou o resumo e o último alerta de
+preço). O total por pessoa é calculado pela F1: o UC-04 inclui o UC-02, e quando um item muda o novo total chega como
+argumento. Só a subida de preço (*b) faz aritmética nesta funcionalidade.\par}
+
+\paragraph{Predicados do domínio.} Dão nome às regras e são usados tanto nos contratos como nos cenários
+(Listagem~\ref{lst:f2-pred}). Quem tem de responder são os \texttt{Convidados()}: os membros, menos o organizador. Um
+membro \texttt{Respondeu} se tem uma resposta à versão atual; \texttt{QuemFalta()} é o conjunto dos convidados sem essa
+resposta (5, 5a); \texttt{ItensEmDivergencia()} é o conjunto dos itens ativos em que algum convidado que respondeu à
+versão atual prefere outra opção (4a); \texttt{PropostaVista(m)} é o que o membro~\texttt{m} vê quando abre a proposta e
+não depende de~\texttt{m} (garantia mínima).
+
+\begin{lstlisting}[caption={F2: predicados do domínio (excerto de \texttt{DecisaoGrupo.dfy})},label={lst:f2-pred}]
+function Convidados(): set<Membro>
+{ membros - {organizador} }
+
+predicate Respondeu(m: Membro) reads this
+{ m in respostas && respostas[m].versao == versao }
+
+// 5, 5a: quem ainda falta responder à versão atual.
+function QuemFalta(): set<Membro> reads this
+{ set m | m in Convidados() && !Respondeu(m) }
+
+predicate Aceita(m: Membro, i: Item) reads this
+{ Respondeu(m) && i in respostas[m].opinioes && respostas[m].opinioes[i] == Concordo }
+
+// 4a: itens ativos em que algum membro não aceita, na versão atual.
+function ItensEmDivergencia(): set<Item> reads this
+{ set i | i in ItensAtivos() && exists m :: m in Convidados() && NaoAceita(m, i) }
+
+predicate DecisaoAtual() reads this
+{ decisao.Some? && decisao.value.versao == versao }
+
+// Garantia mínima: o que um membro vê não depende de quem é.
+function PropostaVista(m: Membro): Vista requires m in membros reads this
+{ Vista(versao, inicio, fim, ItensAtivos(), cortados, totalPorPessoa, decisao) }
+\end{lstlisting}
+
+\paragraph{Invariante de classe.} \texttt{Valid()} (Listagem~\ref{lst:f2-valid}) é pré e pós-condição de todos os métodos
+e é estabelecido pelo construtor. Codifica o invariante pedido (só membros têm respostas e cada resposta refere-se a uma
+versão da proposta) e as regras de forma que os outros contratos assumem.
+
+\begin{lstlisting}[caption={F2: invariante de classe},label={lst:f2-valid}]
+ghost predicate Valid() reads this
+{
+  // O grupo tem exatamente um organizador, que é membro; as datas formam uma janela válida.
+  organizador in membros && inicio <= fim &&
+  // Só se cortam itens da proposta; cada item tem preço.
+  cortados.Keys <= itens && precos.Keys == itens &&
+  // Só membros (não o organizador) têm respostas, cada uma a uma versão já existente,
+  // com opiniões sobre itens da proposta e datas alternativas válidas.
+  respostas.Keys <= Convidados() &&
+  (forall m :: m in respostas ==> respostas[m].versao <= versao) &&
+  (forall m :: m in respostas ==> respostas[m].opinioes.Keys <= itens) &&
+  (forall m :: m in respostas ==> DisponibilidadeValida(respostas[m].disponibilidade)) &&
+  // Antes de partilhar não há respostas nem decisão; a decisão é de uma versão já existente.
+  (!partilhada ==> respostas == map[] && decisao.None?) &&
+  (decisao.Some? ==> decisao.value.versao <= versao) &&
+  resumoEnviado <= Convidados()
+}
+\end{lstlisting}
+
+\paragraph{Contratos dos métodos.} A Tabela~\ref{tab:f2-metodos} resume cada método; a Listagem~\ref{lst:f2-contratos}
+mostra os três contratos centrais. Todos exigem \texttt{Valid()} e garantem \texttt{Valid()}; os métodos do organizador
+exigem \texttt{quem == organizador}.
+
+\begin{table}[H]
+\centering\small
+\caption{F2: métodos, o que exigem e o que garantem}\label{tab:f2-metodos}
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\footnotesize\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.4cm}L@{}}
+\toprule
+\normalfont\textbf{Método} & \textbf{UC-04} & \textbf{Contrato (resumo)} \\
+\midrule
+Partilhar(quem) & 1, 3a & Só o organizador. A proposta fica partilhada; versão, respostas e o que se vê não mudam. \\
+Responder(m, d, op) & 3, 4, 3a, 5a & Exige proposta partilhada, \texttt{m} convidado, datas alternativas válidas e uma opinião
+  por item ativo. Guarda a resposta com a versão atual; \texttt{QuemFalta()} perde exatamente~\texttt{m}; as datas da
+  proposta não mudam. \\
+EnviarResumo(quem, m) & 2a & Só o organizador. Regista o envio; \texttt{QuemFalta()} não muda (o membro continua em falta). \\
+AlterarItem(quem, i, preço, total) & *a & Só o organizador. O item fica ativo com o novo preço e o total é o calculado
+  pela F1. Nova versão: respostas guardadas, \texttt{QuemFalta() == Convidados()}, ninguém aceita nada, sem divergência,
+  a decisão deixa de ser atual. \\
+CortarItem(quem, i, motivo, total) & 2, *a & Só o organizador e só um item ativo. O item continua na proposta, cortado,
+  com o motivo. Nova versão, com as mesmas consequências. \\
+SubirPreco(i, aumento) & *b & Aumento positivo de um item ativo. O preço e o total sobem exatamente
+  \texttt{aumento}; o alerta guarda só esse valor. Nova versão, com as mesmas consequências. \\
+RegistarDecisao(quem, texto) & 6, 6a, 6b, 7 & Só o organizador; não exige que todos tenham respondido nem que não haja
+  divergência. A decisão fica ligada à versão atual e todos os membros a veem; a proposta não muda. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{lstlisting}[caption={F2: contratos de \texttt{Responder}, \texttt{SubirPreco} e \texttt{RegistarDecisao} (excerto condensado: as cláusulas \texttt{requires} estão juntas e omitem-se algumas pós-condições de enquadramento)},label={lst:f2-contratos}]
+// Passos 3 e 4: um membro indica as suas datas e a sua opinião sobre cada item ativo.
+method Responder(m: Membro, d: Disponibilidade, opinioes: map<Item, Opiniao>)
+  requires Valid() && partilhada && m in Convidados()
+  requires DisponibilidadeValida(d) && opinioes.Keys == ItensAtivos()
+  modifies this
+  ensures Valid()
+  ensures respostas == old(respostas)[m := Resposta(versao, d, opinioes)]
+  ensures QuemFalta() == old(QuemFalta()) - {m}                    // 5, 5a
+  ensures inicio == old(inicio) && fim == old(fim)                 // 3a
+  ensures versao == old(versao) && ItensAtivos() == old(ItensAtivos())
+
+// *b: o preço de uma opção sobe enquanto o grupo decide.
+method SubirPreco(i: Item, aumento: nat)
+  requires Valid() && partilhada && i in ItensAtivos() && aumento > 0
+  modifies this
+  ensures Valid()
+  ensures versao == old(versao) + 1
+  ensures totalPorPessoa == old(totalPorPessoa) + aumento
+  ensures ultimoAlerta == Some(aumento)                            // diz só de quanto subiu
+  ensures respostas == old(respostas)                              // garantia mínima: ficam guardadas
+  ensures QuemFalta() == Convidados()                              // ... mas não contam
+  ensures forall m, j :: !Aceita(m, j)
+  ensures !DecisaoAtual() && decisao == old(decisao)
+
+// 6, 6a, 6b, 7: só o organizador regista, ligado à versão atual, mesmo com membros em falta.
+method RegistarDecisao(quem: Membro, texto: string)
+  requires Valid() && partilhada && quem == organizador
+  modifies this
+  ensures Valid()
+  ensures decisao == Some(Decisao(versao, texto)) && DecisaoAtual()
+  ensures versao == old(versao) && respostas == old(respostas)
+  ensures ItensAtivos() == old(ItensAtivos()) && cortados == old(cortados)
+  ensures totalPorPessoa == old(totalPorPessoa) && inicio == old(inicio) && fim == old(fim)
+  ensures QuemFalta() == old(QuemFalta())
+  ensures forall m :: m in membros ==> PropostaVista(m).decisao == Some(Decisao(versao, texto))
+\end{lstlisting}
+
+\paragraph{Lemas.} Dois lemas dizem em Dafny propriedades que o caso de uso afirma sobre o estado como um todo:
+\texttt{TodosVeemOMesmo(m1, m2)} garante que dois membros quaisquer veem a mesma \texttt{Vista}, na versão atual (garantia
+mínima), e \texttt{PainelParticao()} garante que cada convidado está em \texttt{QuemRespondeu()} ou em
+\texttt{QuemFalta()}, nunca nos dois (passo 5).
+
+\paragraph{Decisões de especificação.} (1) Um membro responde de uma vez às datas e a todos os itens ativos, para que
+«respondeu» tenha um significado exato; respostas parciais ficam de fora. (2) Registar a decisão não exige que não haja
+divergência: na extensão 4a o organizador pode manter o item e seguir para o passo 6. (3) A decisão não se apaga quando a
+proposta muda; deixa de ser \emph{atual}, e o organizador vê-o. (4) Ficam de fora a extensão 5b (prazo, Release~2), o
+envio das notificações e a ausência de mensagens de urgência (interface; o contrato garante só que o alerta contém o
+valor da subida) e as respostas em simultâneo de vários membros (cada chamada é atómica).
 
 %----------------------------------------------------------
 \subsection{F3. Limites da viagem (UC-01)}\label{sec:spec-f3}
