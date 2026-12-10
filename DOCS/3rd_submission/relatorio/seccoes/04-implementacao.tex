@@ -1,10 +1,29 @@
 %==========================================================
 \section{Implementação em Dafny}\label{sec:implementacao}
 
-\porfazer{Jo3, João}{Parágrafo de abertura com a evidência de verificação: versão do Dafny, comando
-(\texttt{./verify.sh} na pasta \texttt{dafny/}) e o resultado de cada ficheiro («\textit{Dafny program verifier finished
-with N verified, 0 errors}»), numa tabela ou num excerto da saída. Nenhum \texttt{assume} nem \texttt{\{:axiom\}} no código
-entregue. Explicar onde foi preciso ajudar o verificador (lemas, invariantes de ciclo, \texttt{decreases}).}
+Todos os ficheiros são verificados com o Dafny~4.11.0 pelo \textit{script} \texttt{verify.sh} da pasta
+\texttt{dafny/}, que corre \texttt{dafny verify} em cada \texttt{.dfy} e falha se encontrar \texttt{assume},
+\texttt{\{:axiom\}} ou \texttt{\{:verify false\}}. A Tabela~\ref{tab:verificacao} resume o resultado. O número de
+obrigações conta funções e predicados (boa formação), métodos, lemas e cenários. Além de verificar, corremos os cenários
+de cada ficheiro com \texttt{dafny run --no-verify}: o \texttt{Main} executa-os todos e cada um imprime «ok».
+
+\begin{table}[H]
+\centering\small
+\caption{Resultado de \texttt{./verify.sh} (Dafny 4.11.0)}\label{tab:verificacao}
+\begin{tabular}{@{}>{\ttfamily}lrrr@{}}
+\toprule
+\normalfont\textbf{Ficheiro} & \textbf{Obrigações verificadas} & \textbf{Erros} & \textbf{Cenários executados} \\
+\midrule
+TotalPorPessoa.dfy & --- & --- & --- \\
+DecisaoGrupo.dfy   & 77 & 0 & 17 \\
+LimitesViagem.dfy  & 34 & 0 & 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\porfazer{Jo3, João}{Correr \texttt{./verify.sh} no \texttt{main} final, com a F1, e atualizar a tabela (incluindo a
+linha de \texttt{TotalPorPessoa.dfy}). Acrescentar o resumo de onde foi preciso ajudar o verificador em cada ficheiro
+(F2 e F3 já estão nas Secções~\ref{sec:impl-f2} e~\ref{sec:impl-f3}).}
 
 O código completo está na pasta \texttt{DOCS/3rd\_submission/dafny/}. Cada subsecção mostra a implementação de uma
 funcionalidade e as anotações de que o verificador precisou.
@@ -94,4 +113,63 @@ o cenário pede.\par}
 %----------------------------------------------------------
 \subsection{F3. Limites da viagem}\label{sec:impl-f3}
 
-\porfazer{T3, Tiago}{Implementação verificada de F3 e as anotações que foram precisas.}
+Com o Dafny 4.11.0, \texttt{dafny verify LimitesViagem.dfy} termina com \textit{«34 verified, 0 errors»}, sem
+\texttt{assume}, \texttt{\{:axiom\}} nem \texttt{\{:verify false\}}, e \texttt{dafny run --no-verify LimitesViagem.dfy}
+imprime «ok» para os 12 cenários.
+
+\paragraph{Implementação.} \texttt{DefinirLimite} é uma verificação e uma atribuição. \texttt{JuntarOpcao} verifica se a
+opção nova fica fora da janela e, se ficar, junta o seu índice às assinaladas; as opções antigas não mudam, por isso
+continuam assinaladas ou não como antes. \texttt{DefinirJanela} recalcula as assinaladas com o método estático
+\texttt{OpcoesFora}, que percorre as opções uma vez; para cada opção, \texttt{EstaFora} percorre as suas datas até
+encontrar uma fora (Listagem~\ref{lst:f3-impl}).
+
+\begin{lstlisting}[caption={F3: os dois ciclos e os seus invariantes},label={lst:f3-impl}]
+static method OpcoesFora(ops: seq<Opcao>, j: Janela) returns (fora: set<nat>)
+  ensures fora == set i: nat | i < |ops| && ForaDaJanela(ops[i], j)
+{
+  fora := {};
+  var i := 0;
+  while i < |ops|
+    invariant 0 <= i <= |ops|
+    invariant fora == set k: nat | k < i && ForaDaJanela(ops[k], j)
+  {
+    var f := EstaFora(ops[i], j);
+    if f { fora := fora + {i}; }
+    i := i + 1;
+  }
+}
+
+static method EstaFora(o: Opcao, j: Janela) returns (fora: bool)
+  ensures fora == ForaDaJanela(o, j)
+{
+  var k := 0;
+  while k < |o.datas|
+    invariant 0 <= k <= |o.datas|
+    invariant forall t :: 0 <= t < k ==> DiaDentro(o.datas[t], j)   // as já vistas estão dentro
+  {
+    if !DiaDentro(o.datas[k], j) { return true; }
+    k := k + 1;
+  }
+  return false;
+}
+\end{lstlisting}
+
+\paragraph{Onde foi preciso ajudar o verificador.} (1) Os dois invariantes de ciclo da Listagem~\ref{lst:f3-impl}: o
+primeiro diz que \texttt{fora} é exatamente o conjunto das opções fora entre as já vistas; o segundo, que todas as datas
+vistas estão dentro, o que dá \texttt{ForaDaJanela} falso quando o ciclo acaba sem sair. (2) O ciclo de
+\texttt{OpcoesFora} estava primeiro dentro de \texttt{DefinirJanela}; como esse método tem \texttt{modifies this}, o
+verificador deixava de saber que o limite e o destino não mudavam (Caso~1 da Secção~\ref{sec:ia-falha}). (3) Em
+\texttt{JuntarOpcao}, a asserção de que as opções antigas não mudaram, para o verificador concluir que as assinaladas
+antigas continuam certas. (4) Nos cenários, uma asserção sobre a data concreta que está fora (p.\,ex.,
+\texttt{!DiaDentro(VOO\_6\_MARCO.datas[0], Janela(13, 17))}), que dá ao verificador a testemunha do \texttt{exists} em
+\texttt{ForaDaJanela}.
+
+{\sloppy\paragraph{Os contratos não são vazios.} Quatro cópias com um erro de propósito foram todas rejeitadas pelo
+verificador: aceitar um limite de 0\,€, tratar um extremo da janela como fora, apagar as opções ao mudar a janela e não
+lembrar que falta o limite.\par}
+
+{\sloppy\paragraph{Cenários verificados.} Os 12 cenários cobrem o passo principal (limite de 300\,€, janela de 6 a 17 de
+março), 1a (sem limite a oferta não é comparada, e o contraste com limite), 3a (todo o mês de março, sem destino), *a (a
+janela passa a 13 a 17 e o voo de 6 fica fora; o de 13 continua dentro; o limite continua guardado; uma só data fora
+basta; voltar à janela anterior tira o aviso), as duas ordens limite/janela e opções/janela, e os negativos e de limite:
+limite de 0\,€ e janela ao contrário recusados sem mudar nada, janela de um só dia.\par}
