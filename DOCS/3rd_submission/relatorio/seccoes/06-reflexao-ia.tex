@@ -1,15 +1,198 @@
 %==========================================================
 \section{Reflexão sobre o uso de IA}\label{sec:reflexao}
 
-\porfazer{Jo2, João}{Escrever a partir dos AI logs de todos (\texttt{AI\_log/}). O enunciado pede: (1) como a IA ajudou
-a fazer este documento e o código; (2) \textbf{obrigatório:} pelo menos um caso em que um contrato ou invariante sugerido
-pela IA não verificou, com o erro do Dafny, a sugestão original e a correção (lado a lado, em \texttt{lstlisting}); (3)
-onde foi útil, onde errou e onde «não percebeu» o domínio (p.\,ex., contratos que verificam mas não dizem o que o caso de
-uso pede, ou que são fracos demais, como \texttt{ensures true}). Cada responsável de F1--F3 guarda pelo menos um destes
-casos no seu log.}
+Usámos o Claude Code (modelo Claude Opus~5.5) para gerar as especificações e implementações em Dafny, para correr o
+verificador e para redigir partes deste relatório. Cada utilização ficou registada num \textit{AI log} na pasta
+\texttt{DOCS/3rd\_submission/AI\_log/}, com o pedido, o que a IA produziu, cada erro do verificador sobre código sugerido
+pela IA e o que mantivemos ou mudámos.
 
-\subsection{Um contrato sugerido pela IA que não verificou}\label{sec:ia-falha}
-\porfazer{Jo2, João}{Sugestão original, erro do verificador, correção e porquê.}
+\paragraph{Como a IA foi usada.} Seguimos os passos do tutorial «\textit{From BDD to Dafny}» da disciplina: (1) escolher
+os cenários BDD, todos os do \textit{feature} do caso de uso; (2) dar ao modelo o \textit{prompt} do tutorial, com o
+\textit{feature} e o contexto do domínio; (3) correr \texttt{dafny verify} e corrigir os erros; (4, opcional) gerar código
+executável. Para que qualquer membro do grupo, com qualquer agente, siga o mesmo processo, escrevemos o
+\textit{prompt} do tutorial e o contexto do \projeto{} (glossário da Entrega~2, dinheiro em cêntimos, datas em dias,
+proibição de \texttt{assume}) num ficheiro único, \texttt{dafny/AGENTS.md}, que os agentes leem antes de escrever Dafny.
+Acrescentámos dois passos nossos: depois de verificar, estragar a implementação de propósito para confirmar que os
+contratos não são vazios (Secção~\ref{sec:impl-f2}); e rever à mão cada \texttt{requires}, \texttt{ensures} e conjunto
+de \texttt{Valid()} contra o caso de uso, porque o verificador prova que o código cumpre os contratos e não que os
+contratos dizem o que o caso de uso pede.
 
+%----------------------------------------------------------
+\subsection{Contratos sugeridos pela IA que não verificaram}\label{sec:ia-falha}
+
+Na primeira execução, o código gerado para a F2 deu \textit{«67 verified, 4 errors»} e o da F3 \textit{«27 verified, 11
+errors»}. Os 15 erros são de quatro tipos: falta de uma ajuda à prova (uma testemunha para um \texttt{exists}, o
+desdobrar de uma função recursiva; 4 erros), contratos fracos demais (3), tipos e limites de índices (4) e uma regra da
+semântica do Dafny que a IA não conhecia (4 erros com a mesma causa). Mostramos dois destes casos e um terceiro, de uma versão anterior da F2; a lista completa, com o erro e
+a correção de cada um, está em \texttt{AI\_log/tiago/2026-12-10-dafny-f2-f3.md}.
+
+\paragraph{Caso 1 (F3): um ciclo dentro de um método que modifica o objeto.} A IA escreveu o ciclo que junta as opções
+que ficam fora da nova janela de datas dentro de \texttt{DefinirJanela}, um método com \texttt{modifies this}. O contrato
+promete que o limite por pessoa e o destino não mudam (UC-01 *a: «o limite de 300\,€ por pessoa continua guardado»).
+
+\noindent\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[caption={Sugestão da IA},label={lst:ia-f3-antes}]
+method DefinirJanela(inicio: Dia, fim: Dia)
+  returns (ok: bool, ficaramFora: set<nat>)
+  requires Valid()
+  modifies this
+  ...
+  ensures limitePorPessoa == old(limitePorPessoa)
+  ensures destino == old(destino)
+{
+  ...
+  var fora: set<nat> := {};
+  var i := 0;
+  while i < |opcoes|
+    invariant 0 <= i <= |opcoes|
+    invariant fora == set j: nat | j < i &&
+      ForaDaJanela(opcoes[j], nova)
+  {
+    var f := EstaFora(opcoes[i], nova);
+    if f { fora := fora + {i}; }
+    i := i + 1;
+  }
+  janela := Some(nova);
+  assinaladas := fora;
+  ok, ficaramFora := true, fora;
+}
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[caption={Correção},label={lst:ia-f3-depois}]
+method DefinirJanela(inicio: Dia, fim: Dia)
+  returns (ok: bool, ficaramFora: set<nat>)
+  requires Valid()
+  modifies this
+  ...
+  ensures limitePorPessoa == old(limitePorPessoa)
+  ensures destino == old(destino)
+{
+  ...
+  // O ciclo vai para um método sem modifies.
+  var fora := OpcoesFora(opcoes, nova);
+  janela := Some(nova);
+  assinaladas := fora;
+  ok, ficaramFora := true, fora;
+}
+
+static method OpcoesFora(ops: seq<Opcao>, j: Janela)
+  returns (fora: set<nat>)
+  ensures fora == set i: nat | i < |ops|
+                  && ForaDaJanela(ops[i], j)
+{ /* o mesmo ciclo, sobre ops */ }
+\end{lstlisting}
+\end{minipage}
+
+\begin{lstlisting}[language={},numbers=none,caption={Erro do verificador (excerto; o mesmo erro aparece para outras pós-condições do método)},label={lst:ia-f3-erro}]
+LimitesViagem.dfy(319,4): Error: a postcondition could not be proved on this return path
+LimitesViagem.dfy(318,22): Related location: this is the postcondition that could not be proved
+318 |       ensures destino == old(destino)
+Dafny program verifier finished with 27 verified, 11 errors
+\end{lstlisting}
+
+\textbf{Porquê.} Num método com \texttt{modifies this}, o Dafny assume que cada volta de um ciclo pode mudar qualquer
+campo do objeto, a menos que o invariante de ciclo diga o contrário. Depois do ciclo já não sabe que o limite e o destino
+são os de antes, e a pós-condição falha, embora o corpo do ciclo nunca lhes toque. O contrato estava certo; a
+implementação é que não deixava prová-lo. Havia duas correções: repetir no invariante de ciclo tudo o que não muda, ou
+tirar o ciclo para um método estático sem \texttt{modifies}, cujo contrato diz exatamente o que devolve. Escolhemos a
+segunda: o método novo é a versão executável de \texttt{ForaDasDatas()} e pode ser verificado à parte.
+
+\paragraph{Caso 2 (F2): um contrato que verifica mas é fraco demais.} Nos cenários, um método auxiliar faz um membro
+responder «posso nas datas» e «aceito» a todos os itens. A IA deu-lhe um contrato que verificava, mas o cenário principal
+(«todos aceitam, sem divergências») falhou.
+
+\noindent\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[caption={Sugestão da IA},label={lst:ia-f2-antes}]
+method ResponderAceitandoTudo(p: Proposta,
+                              m: MembroId)
+  requires p.Valid() && p.partilhada
+  requires m in p.Respondentes()
+  ...
+  modifies p
+  ensures p.Valid() && p.Aceita(m)
+  ensures p.itens == old(p.itens)
+  ensures p.versao == old(p.versao)
+  // Os outros membros ficam como estavam.
+  ensures forall k :: k != m ==>
+    (k in p.opinioes <==> k in old(p.opinioes))
+    && (k in p.opinioes ==>
+          p.opinioes[k] == old(p.opinioes)[k])
+    && ...
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}
+\begin{lstlisting}[caption={Correção},label={lst:ia-f2-depois}]
+method ResponderAceitandoTudo(p: Proposta,
+                              m: MembroId)
+  requires p.Valid() && p.partilhada
+  requires m in p.Respondentes()
+  requires !p.OpinioesAtuais(m)
+  ...
+  modifies p
+  ensures p.Valid() && p.Aceita(m)
+  // Exatamente: pode nas datas e aceita
+  // os três itens ativos, nada mais.
+  ensures p.disponibilidades ==
+    old(p.disponibilidades)[m := PodeNasDatas]
+  ensures p.opinioes == old(p.opinioes)[m :=
+    Opinioes(p.versao, map[I_VOO := true,
+      I_ALOJAMENTO := true, I_ATIVIDADES := true])]
+\end{lstlisting}
+\end{minipage}
+
+\begin{lstlisting}[language={},numbers=none,caption={Erro do verificador no cenário principal},label={lst:ia-f2-erro}]
+DecisaoGrupo.dfy(800,4): Error: assertion might not hold
+800 |     assert p.Divergencias() == {};
+Dafny program verifier finished with 67 verified, 4 errors
+\end{lstlisting}
+
+\textbf{Porquê.} \texttt{Aceita(m)} só diz que o membro aceita os itens \emph{ativos}. O contrato da IA deixava que o
+método guardasse também uma opinião «não aceito» sobre o item cortado (a mina de sal), e essa opinião conta como
+divergência. Uma implementação errada cumpria o contrato. O verificador não encontrou um erro no código; mostrou que o
+contrato não dizia o suficiente para o cenário. A correção diz exatamente que resposta fica guardada. O mesmo aconteceu
+com o método que monta o Contexto: não dizia em que versão fica a proposta, e por isso o verificador não conseguia provar
+que duas propostas montadas da mesma maneira, com as mesmas respostas por ordens diferentes, ficam com as mesmas opiniões.
+
+\paragraph{Caso 3 (F2, primeira versão): um contrato sem condições de enquadramento.} Numa versão anterior da F2
+(\texttt{AI\_log/tiago/2026-12-09-dafny-f2-decisao-grupo.md}, substituída depois pela versão gerada com o tutorial), a IA
+escreveu para \texttt{RegistarDecisao} só o que a decisão muda. O cenário «cortar um item depois de decidir» deixou de
+verificar (\textit{«a precondition for this call could not be proved»}, \texttt{requires i in ItensAtivos()}): com
+\texttt{modifies this}, quem chama não sabe que os itens continuam ativos. A correção foi acrescentar o que o método
+\emph{não} muda (itens, cortados, total, datas). Foi esta experiência que nos levou a escrever as condições de
+enquadramento como predicados com nome (\texttt{PropostaInalterada}, \texttt{RespostasInalteradas}) na versão final, e é
+um dos requisitos do \textit{prompt} do tutorial («\textit{say what each method leaves unchanged}»).
+
+%----------------------------------------------------------
 \subsection{Onde a IA ajudou e onde errou}\label{sec:ia-balanco}
-\porfazer{Jo2, João}{Balanço por funcionalidade.}
+
+\paragraph{Onde ajudou.} (1) Gerou de uma vez a estrutura que o tutorial pede: o mapa de cada passo
+\textit{Given/When/Then} para o elemento Dafny, a tabela de requisitos, \texttt{Valid()} comentado conjunto a conjunto e
+um método por cenário com um \texttt{Main} que os corre todos (17 cenários na F2, 12 na F3). (2) Propôs um cenário
+negativo para cada positivo, que o \textit{feature} não tinha: limite de 0\,€, janela ao contrário, decisão registada por
+quem não é organizador, decisão antes de partilhar. (3) Explicou cada erro do verificador antes de o corrigir, o que nos
+ensinou regras do Dafny que não conhecíamos (Caso~1, gatilhos de quantificadores, testemunhas de \texttt{exists}).
+(4) Listou, no fim de cada ficheiro, os pressupostos, as ambiguidades e as omissões (passo 7 do \textit{prompt}). Algumas
+são perguntas reais sobre o domínio que os casos de uso não respondem: o aviso do UC-01 *a lista todas as opções fora da
+janela ou só as que acabaram de sair? Uma resposta parcial conta como «respondeu»? Uma decisão registada antes de uma
+subida de preço continua válida?
+
+\paragraph{Onde errou.} (1) Os erros da Secção~\ref{sec:ia-falha}: dos 15 erros, nenhum fazia o programa calcular
+algo errado; eram provas incompletas, contratos fracos demais ou código que o verificador não conseguia acompanhar. A IA escreve contratos plausíveis mas tende a dizer só o que
+o método muda, não o que fica igual nem o que fica \emph{exatamente} guardado. (2) Inventou valores que o BDD não dá
+(preços dos itens, motivo do corte); estão marcados como pressupostos nos ficheiros e não afetam os contratos, só os
+cenários. (3) Repetiu na F2 uma soma do total por pessoa, porque cada ficheiro é independente; quando a F1 estiver feita,
+as duas definições têm de coincidir.
+
+\paragraph{Onde não percebeu o domínio.} O caso mais claro apareceu ao juntar o trabalho no repositório: havia duas
+versões da F2, ambas geradas com IA a partir do mesmo caso de uso, e ambas verificavam (38 e 77 obrigações). Mas
+modelavam o domínio de forma diferente. Numa, um membro responde às datas e a todos os itens de uma só vez e o total chega
+como argumento, calculado pela F1. Na outra, as datas e a opinião sobre cada item são passos separados, em qualquer
+ordem, e o total é calculado a partir dos itens. As duas cumprem os seus contratos, por isso o verificador não diz qual
+está certa; é uma decisão sobre o que o UC-04 quer dizer, e tomámo-la nós (ficou a segunda, por seguir o tutorial e
+modelar os passos 3 e 4 como o caso de uso os descreve). A lição para nós: «verifica» quer dizer que o código está de
+acordo com o contrato. Se o contrato está de acordo com o caso de uso, só uma pessoa o pode dizer, e por isso a
+rastreabilidade inversa (Secção~\ref{sec:rastreabilidade}) é feita por quem não escreveu os contratos.
+
+\porfazer{Jo2, João}{Rever esta secção e acrescentar o caso da F1 quando o \textit{AI log} do Gonçalo (G1) tiver uma
+sugestão que não verificou.}

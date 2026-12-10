@@ -1,10 +1,29 @@
 %==========================================================
 \section{Implementação em Dafny}\label{sec:implementacao}
 
-\porfazer{Jo3, João}{Parágrafo de abertura com a evidência de verificação: versão do Dafny, comando
-(\texttt{./verify.sh} na pasta \texttt{dafny/}) e o resultado de cada ficheiro («\textit{Dafny program verifier finished
-with N verified, 0 errors}»), numa tabela ou num excerto da saída. Nenhum \texttt{assume} nem \texttt{\{:axiom\}} no código
-entregue. Explicar onde foi preciso ajudar o verificador (lemas, invariantes de ciclo, \texttt{decreases}).}
+Todos os ficheiros são verificados com o Dafny~4.11.0 pelo \textit{script} \texttt{verify.sh} da pasta
+\texttt{dafny/}, que corre \texttt{dafny verify} em cada \texttt{.dfy} e falha se encontrar \texttt{assume},
+\texttt{\{:axiom\}} ou \texttt{\{:verify false\}}. A Tabela~\ref{tab:verificacao} resume o resultado. O número de
+obrigações conta funções e predicados (boa formação), métodos, lemas e cenários. Além de verificar, corremos os cenários
+de cada ficheiro com \texttt{dafny run --no-verify}: o \texttt{Main} executa-os todos e cada um imprime «ok».
+
+\begin{table}[H]
+\centering\small
+\caption{Resultado de \texttt{./verify.sh} (Dafny 4.11.0)}\label{tab:verificacao}
+\begin{tabular}{@{}>{\ttfamily}lrrr@{}}
+\toprule
+\normalfont\textbf{Ficheiro} & \textbf{Obrigações verificadas} & \textbf{Erros} & \textbf{Cenários executados} \\
+\midrule
+TotalPorPessoa.dfy & --- & --- & --- \\
+DecisaoGrupo.dfy   & 77 & 0 & 17 \\
+LimitesViagem.dfy  & 34 & 0 & 12 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\porfazer{Jo3, João}{Correr \texttt{./verify.sh} no \texttt{main} final, com a F1, e atualizar a tabela (incluindo a
+linha de \texttt{TotalPorPessoa.dfy}). Acrescentar o resumo de onde foi preciso ajudar o verificador em cada ficheiro
+(F2 e F3 já estão nas Secções~\ref{sec:impl-f2} e~\ref{sec:impl-f3}).}
 
 O código completo está na pasta \texttt{DOCS/3rd\_submission/dafny/}. Cada subsecção mostra a implementação de uma
 funcionalidade e as anotações de que o verificador precisou.
@@ -18,9 +37,139 @@ soma de uma sequência com um item a menos). Listagem do ficheiro ou dos método
 %----------------------------------------------------------
 \subsection{F2. Decisão do grupo}\label{sec:impl-f2}
 
-\porfazer{T2, Tiago}{Implementação verificada de F2 e as anotações que foram precisas.}
+Com o Dafny 4.11.0, \texttt{dafny verify DecisaoGrupo.dfy} termina com \textit{«77 verified, 0 errors»}, sem
+\texttt{assume}, \texttt{\{:axiom\}} nem \texttt{\{:verify false\}}. As obrigações cobrem as funções e predicados (boa
+formação), o construtor, os nove métodos da classe e \texttt{CalcularTotal}, os cinco lemas, os três métodos auxiliares
+dos cenários e os dezassete cenários. \texttt{dafny run --no-verify DecisaoGrupo.dfy} corre o \texttt{Main} e imprime
+«ok» para cada cenário.
+
+\paragraph{Implementação.} Como a especificação descreve o estado e não um algoritmo, quase todos os métodos são uma
+verificação da regra de negócio seguida de uma ou duas atribuições (Listagem~\ref{lst:f2-impl}). Os predicados calculados
+(\texttt{Faltam}, \texttt{Divergencias}, \texttt{VistaDe}, \texttt{TotalPorPessoa}) derivam do único estado partilhado,
+por isso nenhum método tem de os manter atualizados. \texttt{CortarItem} e \texttt{SubirPreco} reutilizam
+\texttt{AlterarItem}, e herdam dele a nova versão e as suas consequências. O único ciclo é \texttt{CalcularTotal}, a
+versão executável do total, usada no resumo de 2a.
+
+\begin{lstlisting}[caption={F2: corpos dos métodos centrais},label={lst:f2-impl}]
+method RegistarDecisao(quem: MembroId, texto: string, refs: set<nat>) returns (ok: bool) ...
+{
+  if partilhada && quem == organizador {
+    decisao := Some(Decisao(versao, texto, refs));
+    ok := true;
+  } else { ok := false; }
+}
+
+method AlterarItem(i: nat, novo: Item) ...
+{
+  SomaComItemTrocado(itens, i, novo);
+  itens := itens[i := novo];
+  versao := versao + 1;
+  assert forall m :: !OpinioesAtuais(m);   // todas as opiniões são de versões anteriores
+}
+
+method CalcularTotal() returns (total: Cents)
+  requires Valid()
+  ensures total == TotalPorPessoa()
+{
+  total := 0;
+  var k := 0;
+  while k < |itens|
+    invariant 0 <= k <= |itens|
+    invariant total == Soma(itens[..k])
+  {
+    assert itens[..k+1][..k] == itens[..k];
+    total := total + ValorNoTotal(itens[k]);
+    k := k + 1;
+  }
+  assert itens[..|itens|] == itens;
+}
+\end{lstlisting}
+
+\paragraph{Onde foi preciso ajudar o verificador.} (1) O invariante de ciclo de \texttt{CalcularTotal} e as duas
+asserções sobre fatias de sequência, porque \texttt{Soma} tira o último elemento e o Dafny não liga sozinho
+\texttt{itens[..k+1]} a \texttt{itens[..k]}. (2) O lema \texttt{SomaComItemTrocado}, por indução, para o total de
+\texttt{AlterarItem}; nos cenários, \texttt{SomaDeQuatro} calcula o total de uma proposta com quatro itens por uma cadeia
+\texttt{calc}. (3) Em \texttt{AlterarItem}, a asserção de que nenhuma opinião é da versão nova, que liga o invariante
+(versão de cada opinião $\leq$ versão anterior) a \texttt{Faltam() == Respondentes()}. (4) \texttt{Divergencias} foi
+escrita como um conjunto de pares (membro, item) para o verificador ter um gatilho para o quantificador; em troca, os
+cenários de 4a precisam do lema \texttt{DivergenciaSeAlguemRejeita} para usar o membro como testemunha. Os primeiros
+erros do verificador sobre o código sugerido pela IA (4 na primeira execução) e as correções estão no AI log
+(\texttt{AI\_log/tiago/2026-12-10-dafny-f2-f3.md}) e na Secção~\ref{sec:reflexao}.
+
+\paragraph{Os contratos não são vazios.} Para confirmar que as pós-condições dizem alguma coisa, estragámos a
+implementação de propósito, uma cópia de cada vez: \texttt{RegistarDecisao} sem verificar quem regista, \texttt{AlterarItem}
+sem subir a versão, \texttt{IndicarOpiniao} a apagar as opiniões dos outros membros e \texttt{SubirPreco} com o valor
+errado no aviso. Em todos os casos o verificador falha na pós-condição correspondente.
+
+{\sloppy\paragraph{Cenários verificados.} Os dezassete cenários estão no fim do ficheiro como métodos \textit{Dado}/\-\textit{Quando}/\-\textit{Então},
+cada «Então» com um \texttt{assert}, com os valores do Contexto (294\,€ por pessoa, organizador, Amigo~A e Amigo~B, datas
+de 6 a 10 de março). Cobrem o passo principal (todos aceitam, a proposta mostra o que foi cortado), 2a, 3a, 4a, 5a, 6a/6b,
+*a e *b (o total passa a 313\,€ e a aceitação do Amigo~A fica guardada mas deixa de contar), as ordens possíveis dos
+passos 3 e 4 e de uma resposta com uma subida, e, para cada caso positivo, um negativo: só o organizador regista, datas
+alternativas inválidas são recusadas, não há decisão antes de partilhar. O verificador prova cada \texttt{assert} só a
+partir dos contratos, sem olhar para os corpos dos métodos: são, por isso, um teste de que os contratos chegam para o que
+o cenário pede.\par}
 
 %----------------------------------------------------------
 \subsection{F3. Limites da viagem}\label{sec:impl-f3}
 
-\porfazer{Jo1, João}{Implementação verificada de F3 e as anotações que foram precisas.}
+Com o Dafny 4.11.0, \texttt{dafny verify LimitesViagem.dfy} termina com \textit{«34 verified, 0 errors»}, sem
+\texttt{assume}, \texttt{\{:axiom\}} nem \texttt{\{:verify false\}}, e \texttt{dafny run --no-verify LimitesViagem.dfy}
+imprime «ok» para os 12 cenários.
+
+\paragraph{Implementação.} \texttt{DefinirLimite} é uma verificação e uma atribuição. \texttt{JuntarOpcao} verifica se a
+opção nova fica fora da janela e, se ficar, junta o seu índice às assinaladas; as opções antigas não mudam, por isso
+continuam assinaladas ou não como antes. \texttt{DefinirJanela} recalcula as assinaladas com o método estático
+\texttt{OpcoesFora}, que percorre as opções uma vez; para cada opção, \texttt{EstaFora} percorre as suas datas até
+encontrar uma fora (Listagem~\ref{lst:f3-impl}).
+
+\begin{lstlisting}[caption={F3: os dois ciclos e os seus invariantes},label={lst:f3-impl}]
+static method OpcoesFora(ops: seq<Opcao>, j: Janela) returns (fora: set<nat>)
+  ensures fora == set i: nat | i < |ops| && ForaDaJanela(ops[i], j)
+{
+  fora := {};
+  var i := 0;
+  while i < |ops|
+    invariant 0 <= i <= |ops|
+    invariant fora == set k: nat | k < i && ForaDaJanela(ops[k], j)
+  {
+    var f := EstaFora(ops[i], j);
+    if f { fora := fora + {i}; }
+    i := i + 1;
+  }
+}
+
+static method EstaFora(o: Opcao, j: Janela) returns (fora: bool)
+  ensures fora == ForaDaJanela(o, j)
+{
+  var k := 0;
+  while k < |o.datas|
+    invariant 0 <= k <= |o.datas|
+    invariant forall t :: 0 <= t < k ==> DiaDentro(o.datas[t], j)   // as já vistas estão dentro
+  {
+    if !DiaDentro(o.datas[k], j) { return true; }
+    k := k + 1;
+  }
+  return false;
+}
+\end{lstlisting}
+
+\paragraph{Onde foi preciso ajudar o verificador.} (1) Os dois invariantes de ciclo da Listagem~\ref{lst:f3-impl}: o
+primeiro diz que \texttt{fora} é exatamente o conjunto das opções fora entre as já vistas; o segundo, que todas as datas
+vistas estão dentro, o que dá \texttt{ForaDaJanela} falso quando o ciclo acaba sem sair. (2) O ciclo de
+\texttt{OpcoesFora} estava primeiro dentro de \texttt{DefinirJanela}; como esse método tem \texttt{modifies this}, o
+verificador deixava de saber que o limite e o destino não mudavam (Caso~1 da Secção~\ref{sec:ia-falha}). (3) Em
+\texttt{JuntarOpcao}, a asserção de que as opções antigas não mudaram, para o verificador concluir que as assinaladas
+antigas continuam certas. (4) Nos cenários, uma asserção sobre a data concreta que está fora (p.\,ex.,
+\texttt{!DiaDentro(VOO\_6\_MARCO.datas[0], Janela(13, 17))}), que dá ao verificador a testemunha do \texttt{exists} em
+\texttt{ForaDaJanela}.
+
+{\sloppy\paragraph{Os contratos não são vazios.} Quatro cópias com um erro de propósito foram todas rejeitadas pelo
+verificador: aceitar um limite de 0\,€, tratar um extremo da janela como fora, apagar as opções ao mudar a janela e não
+lembrar que falta o limite.\par}
+
+{\sloppy\paragraph{Cenários verificados.} Os 12 cenários cobrem o passo principal (limite de 300\,€, janela de 6 a 17 de
+março), 1a (sem limite a oferta não é comparada, e o contraste com limite), 3a (todo o mês de março, sem destino), *a (a
+janela passa a 13 a 17 e o voo de 6 fica fora; o de 13 continua dentro; o limite continua guardado; uma só data fora
+basta; voltar à janela anterior tira o aviso), as duas ordens limite/janela e opções/janela, e os negativos e de limite:
+limite de 0\,€ e janela ao contrário recusados sem mudar nada, janela de um só dia.\par}
