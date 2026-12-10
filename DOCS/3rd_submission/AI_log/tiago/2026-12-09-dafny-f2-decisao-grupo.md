@@ -4,6 +4,8 @@
 **Task:** T2, `dafny/DecisaoGrupo.dfy`, report §3.2 and §4.2. Also T1 (intro sentence).
 **Starting point:** João's first draft, commit `a2f028a` ("dafny DecisaoGrupo adicionado").
 
+> **Superseded (2026-12-10).** When merging `main` into `tiago/dafny-f2-f3`, the team kept the F2 regenerated with the tutorial steps (`2026-12-10-dafny-f2-f3.md`) instead of this version. This log stays as history: the failed `RegistarDecisao` contract below is still a real AI suggestion that failed to verify, and Jo2 can use it for §6. The code it describes is in commit `6be025e`.
+
 ## Prompt
 
 > Perform the T2 task. Also fill the corresponding report sections and update the TODOs to everything I will end up doing

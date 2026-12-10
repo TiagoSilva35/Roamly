@@ -18,59 +18,80 @@ soma de uma sequência com um item a menos). Listagem do ficheiro ou dos método
 %----------------------------------------------------------
 \subsection{F2. Decisão do grupo}\label{sec:impl-f2}
 
-Com o Dafny 4.11.0, \texttt{dafny verify DecisaoGrupo.dfy} termina com \textit{«38 verified, 0 errors»}, sem
-\texttt{assume}, \texttt{\{:axiom\}} nem \texttt{\{:verify false\}}. As 38 obrigações cobrem as funções e predicados (boa
-formação, p.\,ex., que \texttt{PropostaVista} só é pedida para membros), o construtor, os dois lemas, os sete métodos e os
-oito métodos de cenário.
+Com o Dafny 4.11.0, \texttt{dafny verify DecisaoGrupo.dfy} termina com \textit{«77 verified, 0 errors»}, sem
+\texttt{assume}, \texttt{\{:axiom\}} nem \texttt{\{:verify false\}}. As obrigações cobrem as funções e predicados (boa
+formação), o construtor, os nove métodos da classe e \texttt{CalcularTotal}, os cinco lemas, os três métodos auxiliares
+dos cenários e os dezassete cenários. \texttt{dafny run --no-verify DecisaoGrupo.dfy} corre o \texttt{Main} e imprime
+«ok» para cada cenário.
 
-\paragraph{Implementação.} Como a especificação descreve o estado e não um algoritmo, cada método é uma ou poucas
-atribuições (Listagem~\ref{lst:f2-impl}); não há ciclos, logo não há invariantes de ciclo nem \texttt{decreases}. O
-trabalho está nos predicados calculados (\texttt{QuemFalta}, \texttt{ItensEmDivergencia}, \texttt{PropostaVista}): como
-derivam de um único estado partilhado, nenhum método tem de os manter atualizados, e o verificador prova sozinho, por
-exemplo, que guardar uma resposta com a versão atual tira exatamente esse membro de \texttt{QuemFalta()} e que subir a
-versão esvazia \texttt{Aceita} e \texttt{ItensEmDivergencia} para todos.
+\paragraph{Implementação.} Como a especificação descreve o estado e não um algoritmo, quase todos os métodos são uma
+verificação da regra de negócio seguida de uma ou duas atribuições (Listagem~\ref{lst:f2-impl}). Os predicados calculados
+(\texttt{Faltam}, \texttt{Divergencias}, \texttt{VistaDe}, \texttt{TotalPorPessoa}) derivam do único estado partilhado,
+por isso nenhum método tem de os manter atualizados. \texttt{CortarItem} e \texttt{SubirPreco} reutilizam
+\texttt{AlterarItem}, e herdam dele a nova versão e as suas consequências. O único ciclo é \texttt{CalcularTotal}, a
+versão executável do total, usada no resumo de 2a.
 
 \begin{lstlisting}[caption={F2: corpos dos métodos centrais},label={lst:f2-impl}]
-method Responder(m: Membro, d: Disponibilidade, opinioes: map<Item, Opiniao>) ...
+method RegistarDecisao(quem: MembroId, texto: string, refs: set<nat>) returns (ok: bool) ...
 {
-  respostas := respostas[m := Resposta(versao, d, opinioes)];
+  if partilhada && quem == organizador {
+    decisao := Some(Decisao(versao, texto, refs));
+    ok := true;
+  } else { ok := false; }
 }
 
-method SubirPreco(i: Item, aumento: nat) ...
+method AlterarItem(i: nat, novo: Item) ...
 {
-  precos := precos[i := precos[i] + aumento];
-  totalPorPessoa := totalPorPessoa + aumento;
-  ultimoAlerta := Some(aumento);
+  SomaComItemTrocado(itens, i, novo);
+  itens := itens[i := novo];
   versao := versao + 1;
+  assert forall m :: !OpinioesAtuais(m);   // todas as opiniões são de versões anteriores
 }
 
-method RegistarDecisao(quem: Membro, texto: string) ...
+method CalcularTotal() returns (total: Cents)
+  requires Valid()
+  ensures total == TotalPorPessoa()
 {
-  decisao := Some(Decisao(versao, texto));
+  total := 0;
+  var k := 0;
+  while k < |itens|
+    invariant 0 <= k <= |itens|
+    invariant total == Soma(itens[..k])
+  {
+    assert itens[..k+1][..k] == itens[..k];
+    total := total + ValorNoTotal(itens[k]);
+    k := k + 1;
+  }
+  assert itens[..|itens|] == itens;
 }
 \end{lstlisting}
 
-\paragraph{Onde foi preciso ajudar o verificador.} Os dois lemas (\texttt{TodosVeemOMesmo}, \texttt{PainelParticao}) têm o
-corpo vazio: o Dafny prova-os diretamente a partir das definições. A única intervenção foi num contrato e não numa prova:
-a primeira versão de \texttt{RegistarDecisao} só dizia o que a decisão muda, e o cenário «cortar um item depois de decidir»
-deixou de verificar, porque com \texttt{modifies this} o chamador não sabe que os itens continuam ativos («\textit{a
-precondition for this call could not be proved}», \texttt{requires i in ItensAtivos()}). A correção foi acrescentar as
-pós-condições de enquadramento (itens, cortados, total e datas não mudam); o caso está descrito na
-Secção~\ref{sec:reflexao}. Dois \texttt{assert} auxiliares escritos nos cenários mostraram-se desnecessários e foram
-retirados.
+\paragraph{Onde foi preciso ajudar o verificador.} (1) O invariante de ciclo de \texttt{CalcularTotal} e as duas
+asserções sobre fatias de sequência, porque \texttt{Soma} tira o último elemento e o Dafny não liga sozinho
+\texttt{itens[..k+1]} a \texttt{itens[..k]}. (2) O lema \texttt{SomaComItemTrocado}, por indução, para o total de
+\texttt{AlterarItem}; nos cenários, \texttt{SomaDeQuatro} calcula o total de uma proposta com quatro itens por uma cadeia
+\texttt{calc}. (3) Em \texttt{AlterarItem}, a asserção de que nenhuma opinião é da versão nova, que liga o invariante
+(versão de cada opinião $\leq$ versão anterior) a \texttt{Faltam() == Respondentes()}. (4) \texttt{Divergencias} foi
+escrita como um conjunto de pares (membro, item) para o verificador ter um gatilho para o quantificador; em troca, os
+cenários de 4a precisam do lema \texttt{DivergenciaSeAlguemRejeita} para usar o membro como testemunha. Os primeiros
+erros do verificador sobre o código sugerido pela IA (4 na primeira execução) e as correções estão no AI log
+(\texttt{AI\_log/tiago/2026-12-10-dafny-f2-f3.md}) e na Secção~\ref{sec:reflexao}.
 
 \paragraph{Os contratos não são vazios.} Para confirmar que as pós-condições dizem alguma coisa, estragámos a
-implementação de propósito: guardar a resposta com a versão~0 em vez da atual, ou esquecer \texttt{versao := versao + 1}
-em \texttt{SubirPreco}, faz o verificador falhar (1 erro em cada caso, na pós-condição correspondente).
+implementação de propósito, uma cópia de cada vez: \texttt{RegistarDecisao} sem verificar quem regista, \texttt{AlterarItem}
+sem subir a versão, \texttt{IndicarOpiniao} a apagar as opiniões dos outros membros e \texttt{SubirPreco} com o valor
+errado no aviso. Em todos os casos o verificador falha na pós-condição correspondente.
 
-\paragraph{Cenários verificados.} Os cenários BDD do UC-04 estão no fim do ficheiro como métodos com \texttt{assert}s,
-com os valores do Contexto (294\,€ por pessoa, organizador, Amigo~A e Amigo~B): todos aceitam (passo principal), um membro
-não abre a proposta (2a, 5a), outras datas (3a), divergência no alojamento (4a), decisão com um membro em falta (6b),
-subida de 19\,€ (*b: o total passa a 313\,€, a resposta do Amigo~A fica guardada mas deixa de contar) e corte depois da
-decisão (*a). O verificador prova cada \texttt{assert} só a partir dos contratos, sem olhar para os corpos dos métodos:
-são, por isso, um teste de que os contratos chegam para o que o cenário pede.
+{\sloppy\paragraph{Cenários verificados.} Os dezassete cenários estão no fim do ficheiro como métodos \textit{Dado}/\-\textit{Quando}/\-\textit{Então},
+cada «Então» com um \texttt{assert}, com os valores do Contexto (294\,€ por pessoa, organizador, Amigo~A e Amigo~B, datas
+de 6 a 10 de março). Cobrem o passo principal (todos aceitam, a proposta mostra o que foi cortado), 2a, 3a, 4a, 5a, 6a/6b,
+*a e *b (o total passa a 313\,€ e a aceitação do Amigo~A fica guardada mas deixa de contar), as ordens possíveis dos
+passos 3 e 4 e de uma resposta com uma subida, e, para cada caso positivo, um negativo: só o organizador regista, datas
+alternativas inválidas são recusadas, não há decisão antes de partilhar. O verificador prova cada \texttt{assert} só a
+partir dos contratos, sem olhar para os corpos dos métodos: são, por isso, um teste de que os contratos chegam para o que
+o cenário pede.\par}
 
 %----------------------------------------------------------
 \subsection{F3. Limites da viagem}\label{sec:impl-f3}
 
-\porfazer{Jo1, João}{Implementação verificada de F3 e as anotações que foram precisas.}
+\porfazer{T3, Tiago}{Implementação verificada de F3 e as anotações que foram precisas.}
