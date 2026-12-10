@@ -24,17 +24,17 @@
 | ~~T1~~ | Cover, intro, §1 | ~~Report and `dafny/` setup, intro sentence naming the features.~~ Done. If §2 drops a feature, update `00-introducao.tex`. | Tiago | Gonçalo |
 | J1 | §2, §3 intro | Why each feature gets formal treatment (guarantee, what goes wrong, evidence ids); what was left out. §3 opening (design by contract, conventions). | José | Tiago |
 | G1 | §3.1, §4.1 | F1 Dafny + contracts and implementation sections. | Gonçalo | João |
-| T2 | §3.2, §4.2 | F2 Dafny + contracts and implementation sections. | Tiago | José |
-| T3 | §3.3, §4.3 | F3 Dafny + contracts and implementation sections. | Tiago | Gonçalo |
-| Jo3 | §4 intro | Verification evidence: Dafny version, `./verify.sh` output per file, where the verifier needed help. Run on final `main`. | João | José |
+| T2 | §3.2, §4.2 | F2 Dafny + contracts and implementation sections. **Written, awaiting review.** | Tiago | José |
+| T3 | §3.3, §4.3 | F3 Dafny + contracts and implementation sections. **Written, awaiting review.** | Tiago | Gonçalo |
+| Jo3 | §4 intro | Verification evidence. Drafted (table with F2/F3 numbers); left: re-run on final `main`, add F1. | João | José |
 | J2 | §5 | Reverse traceability F1: each clause → requirement → UC step, story. Read the Dafny first, then compare. | José | Gonçalo |
 | G2 | §5 | Reverse traceability F2. | Gonçalo | Tiago |
 | J3 | §5 | Reverse traceability F3. | José | João |
-| Jo2 | §6 | AI reflection from the logs. **Must** show one AI contract that failed to verify: suggestion, error, fix. | João | Everyone |
+| Jo2 | §6 | AI reflection. Drafted by Tiago from the F2/F3 logs (3 failed suggestions, side by side). Left: review, add the F1 case from G1's log. | João | Everyone |
 | G3 | §7 | Conclusion: what the formal spec revealed; open concerns. | Gonçalo | Everyone |
-| J4 | Final | Remove «Por fazer» boxes, consistent names, compile (fix overfull Table 1 in §2), merge all branches, `./verify.sh` passes, build the zip. Starts after all reviews. | Tiago | Everyone |
+| J4 | Final | Remove «Por fazer» boxes, consistent names, compile, merge all branches, `./verify.sh` passes, build the zip. Starts after all reviews. | Tiago | Everyone |
 
-Load: Tiago 8, Gonçalo 5, José 4, João 3 (T3 moved from João, J4 moved from José). **Rebalance at the next meeting.**
+Load: Tiago 8, Gonçalo 5, José 4, João 3 (T3 moved from João, J4 moved from José; Tiago also drafted João's Jo2/Jo3). **Rebalance at the next meeting.**
 
 ## Rules
 

@@ -9,6 +9,13 @@ Usar os mesmos nomes do glossário da Entrega~2 (Viagem, Proposta, Opção, Extr
 Em cada subsecção mostramos só os contratos: assinaturas, \texttt{requires}, \texttt{ensures}, \texttt{invariant} e os
 predicados que lhes dão nome. A implementação está na Secção~\ref{sec:implementacao}.
 
+Cada ficheiro foi gerado com IA a partir de \emph{todos} os cenários BDD do caso de uso da Entrega~2, seguindo os passos
+do tutorial da disciplina «\textit{From BDD to Dafny}» (Secção~\ref{sec:reflexao}), e os contratos foram depois revistos
+à mão contra o caso de uso. Por isso, todos têm a mesma forma: um cabeçalho com o texto do \textit{feature}, uma tabela
+que liga cada passo \textit{Given/When/Then} ao elemento Dafny que o realiza e outra que liga os requisitos aos
+contratos; uma única classe com o estado (o modelo de dados central); um método verificado por cenário, com pelo menos um
+cenário negativo por cada positivo; e, no fim, os pressupostos, as ambiguidades e as omissões.
+
 %----------------------------------------------------------
 \subsection{F1. Total por pessoa (UC-02)}\label{sec:spec-f1}
 
@@ -197,8 +204,112 @@ do ficheiro (§9).
 %----------------------------------------------------------
 \subsection{F3. Limites da viagem (UC-01)}\label{sec:spec-f3}
 
-\porfazer{T3, Tiago}{Contratos em \texttt{dafny/LimitesViagem.dfy}. Pelo menos: (i) a janela de datas é válida (início
-$\le$ fim) e o limite por pessoa, quando existe, é positivo; (ii) sem limite, nenhuma opção é comparada com um limite
-(1a, garantia mínima); (iii) uma opção está fora da janela se e só se alguma das suas datas está fora (3a); (iv) depois de
-mudar a janela, as opções assinaladas são exatamente as que ficaram fora e nenhuma opção é apagada (*a). Datas como dias
-(\texttt{nat}) desde uma data de referência.}
+Os limites são o ponto de partida de tudo o que o \projeto{} compara: o limite por pessoa e a janela de datas em que o
+grupo pode viajar. Os dois erros que a especificação tem de impedir são opostos: comparar uma opção com um limite que o
+organizador nunca indicou (UC-01 1a: o grupo respondeu «depende do preço»), e, quando a janela muda, não assinalar uma
+opção que ficou fora, ou assinalar uma que não ficou (*a) \reg{UE09}. O ficheiro foi gerado a partir de todos os cenários
+do \textit{feature} do UC-01, com a mesma estrutura da F2 (mapa de passos, tabela de requisitos, interações entre
+cenários e, no fim, pressupostos, ambiguidades e omissões).
+
+\paragraph{Tipos e estado.} Uma \texttt{Janela(inicio, fim)} é um intervalo de dias; uma \texttt{Opcao} tem nome, tipo,
+preço por pessoa em cêntimos e a lista das suas datas (ida, volta, noites), porque a regra 3a fala de «alguma das suas
+datas»; uma \texttt{Comparacao} é \texttt{SemLimite}, \texttt{DentroDoLimite} ou \texttt{AcimaDoLimite}. A classe
+\texttt{Viagem} guarda a ideia (constante), o destino (que nenhum método muda: «a viagem ainda não precisa de ter
+destino»), o limite por pessoa e a janela, ambos opcionais (\texttt{None} = ainda não indicado), as opções juntadas e o
+conjunto das opções assinaladas como fora das datas.
+
+\paragraph{Predicados do domínio.} (Listagem~\ref{lst:f3-pred}.) \texttt{JanelaValida} e \texttt{LimiteValido}
+codificam o requisito (i); \texttt{ForaDaJanela} codifica (iii): uma opção está fora se e só se alguma das suas datas está
+fora (os extremos contam como dentro); \texttt{CompararComLimite} codifica (ii): sem limite, o resultado é
+\texttt{SemLimite} e a opção não é comparada com nenhum valor. \texttt{ForaDasDatas()} é o conjunto das opções fora da
+janela atual, vazio se não há janela.
+
+\begin{lstlisting}[caption={F3: predicados do domínio (excerto de \texttt{LimitesViagem.dfy})},label={lst:f3-pred}]
+predicate JanelaValida(j: Janela) { j.inicio <= j.fim }
+predicate LimiteValido(l: Cents) { l > 0 }                  // 0 € não é um limite
+predicate DiaDentro(d: Dia, j: Janela) { j.inicio <= d <= j.fim }
+
+// 3a: fora da janela se e só se alguma das suas datas está fora.
+predicate ForaDaJanela(o: Opcao, j: Janela)
+{ exists k :: 0 <= k < |o.datas| && !DiaDentro(o.datas[k], j) }
+
+// 1a: sem limite, a opção não é comparada com nenhum valor.
+function CompararComLimite(o: Opcao, limite: Option<Cents>): Comparacao
+{
+  match limite
+  case None => SemLimite
+  case Some(l) => if o.precoPorPessoa <= l then DentroDoLimite else AcimaDoLimite
+}
+
+function ForaDasDatas(): set<nat> reads this
+{ if janela.None? then {} else set i: nat | i < |opcoes| && ForaDaJanela(opcoes[i], janela.value) }
+\end{lstlisting}
+
+\paragraph{Invariante de classe.} \texttt{Valid()} tem três conjuntos: o limite, quando existe, é positivo; a janela,
+quando existe, é válida; e \texttt{assinaladas == ForaDasDatas()}, isto é, as opções assinaladas são \emph{exatamente} as
+que estão fora da janela atual, nem uma a mais (um aviso falso) nem uma a menos (um voo fora das datas sem aviso). Este
+último conjunto é o requisito (iv) e é o que obriga cada método que muda a janela ou as opções a recalcular o aviso.
+
+{\sloppy\paragraph{Contratos dos métodos.} (Tabela~\ref{tab:f3-metodos} e Listagem~\ref{lst:f3-contratos}.) Como na
+F2, um valor que o organizador pode introduzir mal (um limite de 0\,€, uma janela com início depois do fim) não é uma
+pré-condição: o método devolve \texttt{ok} e, se \texttt{ok} é falso, nada muda, o que também cumpre a garantia mínima
+(«o limite e as datas já indicados ficam guardados»).\par}
+
+\begin{table}[H]
+\centering\small
+\caption{F3: métodos, o que exigem e o que garantem}\label{tab:f3-metodos}
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\footnotesize\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.4cm}L@{}}
+\toprule
+\normalfont\textbf{Método} & \textbf{UC-01} & \textbf{Contrato (resumo)} \\
+\midrule
+DefinirLimite(valor) & 1, 2 & \texttt{ok} sse o valor é positivo. Se \texttt{ok}, guarda o limite; senão, o limite
+  anterior fica. Janela, opções, assinaladas e destino não mudam. \\
+DefinirJanela(inicio, fim) & 3, 4, 3a, *a & \texttt{ok} sse início $\le$ fim. Se \texttt{ok}, guarda a janela e devolve
+  como aviso exatamente as opções fora dela, que passam a ser as assinaladas. Nenhuma opção é apagada; o limite e o
+  destino não mudam. \\
+JuntarOpcao(o) & 1a & Junta a opção ao fim. Lembra que não há limite sse não há limite; a opção é comparada com o limite
+  da viagem e só com esse; é assinalada sse há janela e fica fora dela. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{lstlisting}[caption={F3: contratos de \texttt{DefinirJanela} e \texttt{JuntarOpcao}},label={lst:f3-contratos}]
+// 3, 4, 3a, *a: o organizador indica a (nova) janela de datas.
+method DefinirJanela(inicio: Dia, fim: Dia) returns (ok: bool, ficaramFora: set<nat>)
+  requires Valid()
+  modifies this
+  ensures Valid()
+  ensures ok <==> JanelaValida(Janela(inicio, fim))
+  ensures ok ==> janela == Some(Janela(inicio, fim))
+  ensures ok ==> ficaramFora == ForaDasDatas() == assinaladas       // *a: o aviso exato
+  ensures !ok ==> janela == old(janela) && assinaladas == old(assinaladas) && ficaramFora == {}
+  ensures opcoes == old(opcoes)                                     // *a: nada é apagado
+  ensures limitePorPessoa == old(limitePorPessoa)                   // «o limite continua guardado»
+  ensures destino == old(destino)                                   // 3a: «continua sem destino»
+
+// 1a: o organizador junta uma oferta à viagem.
+method JuntarOpcao(o: Opcao) returns (lembreteSemLimite: bool, foraDasDatas: bool)
+  requires Valid()
+  modifies this
+  ensures Valid()
+  ensures opcoes == old(opcoes) + [o]
+  ensures lembreteSemLimite <==> limitePorPessoa.None?
+  ensures ComparacaoDe(|opcoes| - 1) == CompararComLimite(o, limitePorPessoa)
+  ensures foraDasDatas <==> (janela.Some? && ForaDaJanela(o, janela.value))
+  ensures limitePorPessoa == old(limitePorPessoa) && janela == old(janela) && destino == old(destino)
+\end{lstlisting}
+
+{\sloppy\paragraph{Lema e interação entre cenários.} O lema \texttt{SoComparaComLimiteIndicado} diz a garantia mínima para todas
+as opções de uma vez: se uma comparação deu \texttt{DentroDoLimite} ou \texttt{AcimaDoLimite}, então há limite; sem
+limite, todas as comparações são \texttt{SemLimite}. Os cenários partilham uma só \texttt{Viagem}. O caso de uso dá a
+ordem «limite, depois datas», mas 1a mostra que o limite pode vir mais tarde: \texttt{CenarioOrdemLimiteEJanela}
+verifica que as duas ordens dão o mesmo estado, e \texttt{CenarioOrdemOpcoesEJanela} que juntar as opções antes ou
+depois de indicar a janela dá as mesmas assinaladas. O conflito possível (*a «apagar» as opções que ficaram fora) é
+impedido pelo \texttt{ensures opcoes == old(opcoes)}: as opções ficam, só passam a estar assinaladas.\par}
+
+\paragraph{Decisões de especificação.} (1) O aviso de *a lista todas as opções fora da nova janela, incluindo as que já
+estavam fora; o UC-01 não diz se devem ser só as que acabaram de sair (nesse caso o aviso seria
+\texttt{ForaDasDatas() - old(assinaladas)}). (2) Sem janela, nenhuma opção está fora, pelo mesmo princípio da garantia
+sobre o limite. (3) A comparação com o limite é por opção; a comparação do total é da F1 (UC-02 4b). (4) Ficam de fora
+as condições do grupo e a conversa que dispara *a (acontecem fora do \projeto{}), retirar um limite já indicado (o caso
+de uso não o prevê) e a escolha do destino.
