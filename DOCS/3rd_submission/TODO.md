@@ -21,7 +21,7 @@
 
 | # | Report § | Task | Owner | Reviewer |
 |---|---|---|---|---|
-| ~~T1~~ | Cover, intro, §1 | ~~Report and `dafny/` setup.~~ Left: one intro sentence naming the features. | Tiago | Gonçalo |
+| ~~T1~~ | Cover, intro, §1 | ~~Report and `dafny/` setup, intro sentence naming the features.~~ Done. If §2 drops a feature, update `00-introducao.tex`. | Tiago | Gonçalo |
 | J1 | §2, §3 intro | Why each feature gets formal treatment (guarantee, what goes wrong, evidence ids); what was left out. §3 opening (design by contract, conventions). | José | Tiago |
 | G1 | §3.1, §4.1 | F1 Dafny + contracts and implementation sections. | Gonçalo | João |
 | T2 | §3.2, §4.2 | F2 Dafny + contracts and implementation sections. | Tiago | José |
@@ -32,14 +32,16 @@
 | J3 | §5 | Reverse traceability F3. | José | João |
 | Jo2 | §6 | AI reflection from the logs. **Must** show one AI contract that failed to verify: suggestion, error, fix. | João | Everyone |
 | G3 | §7 | Conclusion: what the formal spec revealed; open concerns. | Gonçalo | Everyone |
-| J4 | Final | Remove «Por fazer» boxes, consistent names, compile, merge all branches, `./verify.sh` passes, build the zip. | José | Everyone |
+| J4 | Final | Remove «Por fazer» boxes, consistent names, compile (fix overfull Table 1 in §2), merge all branches, `./verify.sh` passes, build the zip. Starts after all reviews. | Tiago | Everyone |
 
-Load: Tiago 7, Gonçalo 5, José 5, João 3 (T3 moved from João). **Rebalance at the next meeting.**
+Load: Tiago 8, Gonçalo 5, José 4, João 3 (T3 moved from João, J4 moved from José). **Rebalance at the next meeting.**
 
 ## Rules
 
+- Dafny **4.11.0** (`brew install dafny`, VS Code extension, or on Windows the release zip in PATH); run `dafny/verify.sh`.
 - Generating Dafny with AI: follow `dafny/AGENTS.md` (the course tutorial's steps).
 - A feature is done only when `./verify.sh` gives 0 errors (no `assume`, `{:axiom}`, `{:verify false}`) **and** a human reviewed every contract against the use case.
+- Keep an AI log in `AI_log/<name>/`, with every AI suggestion that failed to verify (suggestion, error, fix).
 - Reverse traceability (§5) is done by someone who didn't write the contracts.
 - Work on a branch, merge through a PR. A task is done only after its review.
 

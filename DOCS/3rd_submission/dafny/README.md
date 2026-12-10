@@ -12,6 +12,8 @@ Uma funcionalidade crítica por ficheiro (ver `../TODO.md` e o relatório, §2�
 
 ```bash
 brew install dafny        # ou a extensão Dafny do VS Code, que traz o verificador
+                          # Windows: zip da release em github.com/dafny-lang/dafny, pasta no PATH
+                          # versão da equipa: Dafny 4.11.0
 ./verify.sh               # verifica todos os .dfy; tem de acabar com "0 errors" em todos
 ```
 
