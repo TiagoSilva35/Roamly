@@ -630,20 +630,16 @@ module LimitesViagem {
 //     muda nada, em vez de ser uma pré-condição: assim o caso negativo pode ser executado.
 //   - Os extremos da janela contam como dentro («de 13 a 17» inclui 13 e 17).
 //   - Sem janela, nenhuma opção está fora (o mesmo princípio da garantia mínima sobre o limite).
-//   - O aviso de *a lista todas as opções fora da nova janela, incluindo as que já estavam fora antes.
 //   - A comparação com o limite é por opção (preço por pessoa da opção), como diz a garantia de sucesso do UC-01
 //     («cada opção ... é comparada com eles»). A comparação do total é da F1 (UC-02 4b).
 //   - Preços dos voos (98 €, 112 €) e o «Pacote caro» são inventados; do BDD vêm os 300 €, as datas e a ideia.
 //   - Datas contadas a partir de 28 de fevereiro (dia N = N de março), só para os exemplos se lerem como o BDD.
+//   - Decisões do grupo (perguntas em aberto resolvidas pela equipa, 2026-12-10):
+//     · O aviso de *a lista todas as opções fora da nova janela, não só as que acabaram de ficar fora.
+//     · Depois de indicado, o limite não se pode tirar (não há método para voltar a «depende do preço»).
+//     · Uma opção sem datas (p. ex. um seguro) está dentro da janela.
 //
-// (b) O que a funcionalidade deixa ambíguo
-//   - «Avisado de que o voo de 6 ficou fora»: só as que passaram de dentro para fora, ou todas as que estão fora?
-//     Escolhemos todas (ver (a)). Se for «só as novas», o aviso é ForaDasDatas() - old(assinaladas).
-//   - Se o organizador pode tirar o limite depois de o indicar (voltar a «depende do preço»). O UC não o diz; não há
-//     método para isso.
-//   - Se uma opção sem datas (p. ex. um seguro) está dentro ou fora. Aqui está dentro (não tem data fora).
-//
-// (c) O que o modelo deixa de fora, de propósito
+// (b) O que o modelo deixa de fora, de propósito
 //   - As condições do grupo e a conversa («depende do preço», «o Amigo B só pode a partir de 13»): são o gatilho,
 //     acontecem fora do Roamly (nota 5 do UC-01).
 //   - «O que não se dispensa» (nota 3 do UC-01) e a variante do agente (US-03, Release 3).

@@ -14,7 +14,7 @@ do tutorial da disciplina «\textit{From BDD to Dafny}» (Secção~\ref{sec:refl
 à mão contra o caso de uso. Por isso, todos têm a mesma forma: um cabeçalho com o texto do \textit{feature}, uma tabela
 que liga cada passo \textit{Given/When/Then} ao elemento Dafny que o realiza e outra que liga os requisitos aos
 contratos; uma única classe com o estado (o modelo de dados central); um método verificado por cenário, com pelo menos um
-cenário negativo por cada positivo; e, no fim, os pressupostos, as ambiguidades e as omissões.
+cenário negativo por cada positivo; e, no fim, os pressupostos, as decisões da equipa sobre as ambiguidades e as omissões.
 
 %----------------------------------------------------------
 \subsection{F1. Total por pessoa (UC-02)}\label{sec:spec-f1}
@@ -192,14 +192,18 @@ total quando se troca um item.\par}
 que a atual) sem a contar. Uma decisão registada antes de uma subida fica ligada à versão antiga e
 \texttt{DecisaoAtual()} passa a falso; não é apagada.
 
-\paragraph{Decisões de especificação.} (1) «Respondeu» exige as datas e uma opinião sobre todos os itens ativos, na
-versão atual; uma resposta parcial não conta (o cenário 5a fala em «as suas datas e a sua opinião sobre cada item»). (2) A
-versão é da proposta inteira: alterar um item invalida a aceitação de todos. (3) Registar a decisão não exige que não haja
-divergência: na extensão 4a o organizador pode manter o item e seguir para o passo 6. (4) A disponibilidade não tem
-versão: as datas em que alguém pode ir não mudam por um preço subir. (5) Ficam de fora a extensão 5b (prazo, Release~2),
-o envio real das notificações (o aviso fica na \texttt{Vista} que todos veem), o canal e o tempo, e o aviso de limite
-quando 313\,€ passa os 300\,€ (é da F1, UC-02 4b). A lista completa de pressupostos, ambiguidades e omissões está no fim
-do ficheiro (§9).
+\paragraph{Decisões de especificação.} Os pontos que o UC-04 e os cenários deixavam em aberto foram decididos pela
+equipa:
+\begin{itemize}[noitemsep]
+  \item «Respondeu» exige as datas e uma opinião sobre todos os itens ativos, na versão atual.
+  \item A versão é da proposta inteira: alterar um item invalida a aceitação de todos.
+  \item O organizador só vê as divergências da versão atual; as anteriores ficam guardadas.
+  \item Uma decisão deixa de valer se o preço subir depois; fica guardada, mas \texttt{DecisaoAtual()} passa a falso.
+  \item As datas de um membro continuam válidas numa nova versão; só as opiniões são pedidas de novo.
+  \item Registar a decisão não exige ausência de divergências (extensão 4a).
+\end{itemize}
+Ficam de fora: o prazo (5b, Release~2), o envio real de notificações, o canal e o tempo, e o aviso de limite em *b
+(é da F1, UC-02 4b). Os pressupostos e omissões estão no fim do ficheiro (§9).
 
 %----------------------------------------------------------
 \subsection{F3. Limites da viagem (UC-01)}\label{sec:spec-f3}
@@ -209,7 +213,7 @@ grupo pode viajar. Os dois erros que a especificação tem de impedir são opost
 organizador nunca indicou (UC-01 1a: o grupo respondeu «depende do preço»), e, quando a janela muda, não assinalar uma
 opção que ficou fora, ou assinalar uma que não ficou (*a) \reg{UE09}. O ficheiro foi gerado a partir de todos os cenários
 do \textit{feature} do UC-01, com a mesma estrutura da F2 (mapa de passos, tabela de requisitos, interações entre
-cenários e, no fim, pressupostos, ambiguidades e omissões).
+cenários e, no fim, pressupostos, decisões e omissões).
 
 \paragraph{Tipos e estado.} Uma \texttt{Janela(inicio, fim)} é um intervalo de dias; uma \texttt{Opcao} tem nome, tipo,
 preço por pessoa em cêntimos e a lista das suas datas (ida, volta, noites), porque a regra 3a fala de «alguma das suas
@@ -307,9 +311,12 @@ verifica que as duas ordens dão o mesmo estado, e \texttt{CenarioOrdemOpcoesEJa
 depois de indicar a janela dá as mesmas assinaladas. O conflito possível (*a «apagar» as opções que ficaram fora) é
 impedido pelo \texttt{ensures opcoes == old(opcoes)}: as opções ficam, só passam a estar assinaladas.\par}
 
-\paragraph{Decisões de especificação.} (1) O aviso de *a lista todas as opções fora da nova janela, incluindo as que já
-estavam fora; o UC-01 não diz se devem ser só as que acabaram de sair (nesse caso o aviso seria
-\texttt{ForaDasDatas() - old(assinaladas)}). (2) Sem janela, nenhuma opção está fora, pelo mesmo princípio da garantia
-sobre o limite. (3) A comparação com o limite é por opção; a comparação do total é da F1 (UC-02 4b). (4) Ficam de fora
-as condições do grupo e a conversa que dispara *a (acontecem fora do \projeto{}), retirar um limite já indicado (o caso
-de uso não o prevê) e a escolha do destino.
+\paragraph{Decisões de especificação.} Os pontos que o UC-01 deixava em aberto foram decididos pela equipa:
+\begin{itemize}[noitemsep]
+  \item O aviso de *a lista todas as opções fora da nova janela, não só as que acabaram de sair.
+  \item Depois de indicado, o limite não pode ser retirado.
+  \item Uma opção sem datas está dentro da janela; sem janela, nenhuma opção está fora.
+  \item A comparação com o limite é por opção; a do total é da F1 (UC-02 4b).
+\end{itemize}
+Ficam de fora as condições do grupo e a conversa que dispara *a (acontecem fora do \projeto{}) e a escolha do
+destino.
