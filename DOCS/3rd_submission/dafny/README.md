@@ -5,7 +5,7 @@ Uma funcionalidade crítica por ficheiro (ver `../TODO.md` e o relatório, §2�
 | Ficheiro | Funcionalidade | Caso de uso | Responsável | Revisor |
 |---|---|---|---|---|
 | `TotalPorPessoa.dfy` | F1. Total por pessoa | UC-02 | Gonçalo | João |
-| `DecisaoGrupo.dfy` | F2. Decisão do grupo | UC-04 | Tiago | José |
+| `DecisaoGrupo.dfy` | F2. Decisão do grupo | UC-04 | João | Tiago |
 | `LimitesViagem.dfy` | F3. Limites da viagem | UC-01 | Tiago | Gonçalo |
 
 ## Instalar e verificar

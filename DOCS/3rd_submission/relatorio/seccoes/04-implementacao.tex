@@ -25,65 +25,24 @@ LimitesViagem.dfy  & 34 & 0 & 12 \\
 linha de \texttt{TotalPorPessoa.dfy}). Acrescentar o resumo de onde foi preciso ajudar o verificador em cada ficheiro
 (F2 e F3 já estão nas Secções~\ref{sec:impl-f2} e~\ref{sec:impl-f3}).}
 
-O código completo está na pasta \texttt{DOCS/3rd\_submission/dafny/}. Cada subsecção mostra a implementação de uma
-funcionalidade e as anotações de que o verificador precisou.
+O código completo está na pasta \texttt{DOCS/3rd\_submission/dafny/} do repositório; aqui não o repetimos. Cada
+subsecção resume como cada funcionalidade foi implementada e as anotações de que o verificador precisou.
 
 %----------------------------------------------------------
 \subsection{F1. Total por pessoa}\label{sec:impl-f1}
 
 \porfazer{G1, Gonçalo}{Implementação verificada de F1 e os invariantes de ciclo / lemas que foram precisos (p.\,ex., a
-soma de uma sequência com um item a menos). Listagem do ficheiro ou dos métodos principais.}
+soma de uma sequência com um item a menos), em texto, como na F2 e na F3: sem listagem de código.}
 
 %----------------------------------------------------------
 \subsection{F2. Decisão do grupo}\label{sec:impl-f2}
 
-Com o Dafny 4.11.0, \texttt{dafny verify DecisaoGrupo.dfy} termina com \textit{«77 verified, 0 errors»}, sem
-\texttt{assume}, \texttt{\{:axiom\}} nem \texttt{\{:verify false\}}. As obrigações cobrem as funções e predicados (boa
-formação), o construtor, os nove métodos da classe e \texttt{CalcularTotal}, os cinco lemas, os três métodos auxiliares
-dos cenários e os dezassete cenários. \texttt{dafny run --no-verify DecisaoGrupo.dfy} corre o \texttt{Main} e imprime
-«ok» para cada cenário.
-
 \paragraph{Implementação.} Como a especificação descreve o estado e não um algoritmo, quase todos os métodos são uma
-verificação da regra de negócio seguida de uma ou duas atribuições (Listagem~\ref{lst:f2-impl}). Os predicados calculados
+verificação da regra de negócio seguida de uma ou duas atribuições. Os predicados calculados
 (\texttt{Faltam}, \texttt{Divergencias}, \texttt{VistaDe}, \texttt{TotalPorPessoa}) derivam do único estado partilhado,
 por isso nenhum método tem de os manter atualizados. \texttt{CortarItem} e \texttt{SubirPreco} reutilizam
 \texttt{AlterarItem}, e herdam dele a nova versão e as suas consequências. O único ciclo é \texttt{CalcularTotal}, a
 versão executável do total, usada no resumo de 2a.
-
-\begin{lstlisting}[caption={F2: corpos dos métodos centrais},label={lst:f2-impl}]
-method RegistarDecisao(quem: MembroId, texto: string, refs: set<nat>) returns (ok: bool) ...
-{
-  if partilhada && quem == organizador {
-    decisao := Some(Decisao(versao, texto, refs));
-    ok := true;
-  } else { ok := false; }
-}
-
-method AlterarItem(i: nat, novo: Item) ...
-{
-  SomaComItemTrocado(itens, i, novo);
-  itens := itens[i := novo];
-  versao := versao + 1;
-  assert forall m :: !OpinioesAtuais(m);   // todas as opiniões são de versões anteriores
-}
-
-method CalcularTotal() returns (total: Cents)
-  requires Valid()
-  ensures total == TotalPorPessoa()
-{
-  total := 0;
-  var k := 0;
-  while k < |itens|
-    invariant 0 <= k <= |itens|
-    invariant total == Soma(itens[..k])
-  {
-    assert itens[..k+1][..k] == itens[..k];
-    total := total + ValorNoTotal(itens[k]);
-    k := k + 1;
-  }
-  assert itens[..|itens|] == itens;
-}
-\end{lstlisting}
 
 \paragraph{Onde foi preciso ajudar o verificador.} (1) O invariante de ciclo de \texttt{CalcularTotal} e as duas
 asserções sobre fatias de sequência, porque \texttt{Soma} tira o último elemento e o Dafny não liga sozinho
@@ -113,49 +72,14 @@ o cenário pede.\par}
 %----------------------------------------------------------
 \subsection{F3. Limites da viagem}\label{sec:impl-f3}
 
-Com o Dafny 4.11.0, \texttt{dafny verify LimitesViagem.dfy} termina com \textit{«34 verified, 0 errors»}, sem
-\texttt{assume}, \texttt{\{:axiom\}} nem \texttt{\{:verify false\}}, e \texttt{dafny run --no-verify LimitesViagem.dfy}
-imprime «ok» para os 12 cenários.
-
 \paragraph{Implementação.} \texttt{DefinirLimite} é uma verificação e uma atribuição. \texttt{JuntarOpcao} verifica se a
 opção nova fica fora da janela e, se ficar, junta o seu índice às assinaladas; as opções antigas não mudam, por isso
 continuam assinaladas ou não como antes. \texttt{DefinirJanela} recalcula as assinaladas com o método estático
 \texttt{OpcoesFora}, que percorre as opções uma vez; para cada opção, \texttt{EstaFora} percorre as suas datas até
-encontrar uma fora (Listagem~\ref{lst:f3-impl}).
+encontrar uma fora.
 
-\begin{lstlisting}[caption={F3: os dois ciclos e os seus invariantes},label={lst:f3-impl}]
-static method OpcoesFora(ops: seq<Opcao>, j: Janela) returns (fora: set<nat>)
-  ensures fora == set i: nat | i < |ops| && ForaDaJanela(ops[i], j)
-{
-  fora := {};
-  var i := 0;
-  while i < |ops|
-    invariant 0 <= i <= |ops|
-    invariant fora == set k: nat | k < i && ForaDaJanela(ops[k], j)
-  {
-    var f := EstaFora(ops[i], j);
-    if f { fora := fora + {i}; }
-    i := i + 1;
-  }
-}
-
-static method EstaFora(o: Opcao, j: Janela) returns (fora: bool)
-  ensures fora == ForaDaJanela(o, j)
-{
-  var k := 0;
-  while k < |o.datas|
-    invariant 0 <= k <= |o.datas|
-    invariant forall t :: 0 <= t < k ==> DiaDentro(o.datas[t], j)   // as já vistas estão dentro
-  {
-    if !DiaDentro(o.datas[k], j) { return true; }
-    k := k + 1;
-  }
-  return false;
-}
-\end{lstlisting}
-
-\paragraph{Onde foi preciso ajudar o verificador.} (1) Os dois invariantes de ciclo da Listagem~\ref{lst:f3-impl}: o
-primeiro diz que \texttt{fora} é exatamente o conjunto das opções fora entre as já vistas; o segundo, que todas as datas
+\paragraph{Onde foi preciso ajudar o verificador.} (1) Os dois invariantes de ciclo: o de \texttt{OpcoesFora}
+diz que \texttt{fora} é exatamente o conjunto das opções fora entre as já vistas; o de \texttt{EstaFora}, que todas as datas
 vistas estão dentro, o que dá \texttt{ForaDaJanela} falso quando o ciclo acaba sem sair. (2) O ciclo de
 \texttt{OpcoesFora} estava primeiro dentro de \texttt{DefinirJanela}; como esse método tem \texttt{modifies this}, o
 verificador deixava de saber que o limite e o destino não mudavam (Caso~1 da Secção~\ref{sec:ia-falha}). (3) Em

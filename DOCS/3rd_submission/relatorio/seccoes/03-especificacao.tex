@@ -11,10 +11,10 @@ predicados que lhes dão nome. A implementação está na Secção~\ref{sec:impl
 
 Cada ficheiro foi gerado com IA a partir de \emph{todos} os cenários BDD do caso de uso da Entrega~2, seguindo os passos
 do tutorial da disciplina «\textit{From BDD to Dafny}» (Secção~\ref{sec:reflexao}), e os contratos foram depois revistos
-à mão contra o caso de uso. Por isso, todos têm a mesma forma: um cabeçalho com o texto do \textit{feature}, uma tabela
+à mão contra o caso de uso. Por isso, todos têm a mesma forma: um cabeçalho com o texto dos cenários BDD, uma tabela
 que liga cada passo \textit{Given/When/Then} ao elemento Dafny que o realiza e outra que liga os requisitos aos
 contratos; uma única classe com o estado (o modelo de dados central); um método verificado por cenário, com pelo menos um
-cenário negativo por cada positivo; e, no fim, os pressupostos, as ambiguidades e as omissões.
+cenário negativo por cada positivo; e, no fim, os pressupostos, as decisões da equipa sobre as ambiguidades e as omissões.
 
 %----------------------------------------------------------
 \subsection{F1. Total por pessoa (UC-02)}\label{sec:spec-f1}
@@ -34,10 +34,7 @@ mudar entretanto: o organizador corta ou altera um item, ou o preço de uma opç
 torno de uma ideia que o caso de uso deixava implícita: \textbf{cada opinião pertence a uma versão da proposta}. A
 proposta é um único objeto partilhado (classe \texttt{Proposta}, o modelo de dados central pedido no tutorial); qualquer
 alteração de item cria uma nova versão, as respostas anteriores ficam guardadas (garantia mínima) mas deixam de contar, e
-«quem falta», «quem aceita» e «onde há divergência» são sempre calculados sobre a versão atual. O ficheiro foi gerado a
-partir de todos os cenários do \textit{feature} do UC-04 seguindo os passos do tutorial: o cabeçalho tem o texto integral
-do \textit{feature}, uma tabela que liga cada passo \textit{Given/When/Then} ao elemento Dafny que o realiza, outra que
-liga os requisitos (i)--(v) e as garantias mínimas aos contratos, e as interações entre cenários.
+«quem falta», «quem aceita» e «onde há divergência» são sempre calculados sobre a versão atual.
 
 {\sloppy\paragraph{Tipos e estado.} Os nomes seguem o glossário da Entrega~2. Um \texttt{Item} tem nome, tipo (voo,
 alojamento ou atividade), preço por pessoa em cêntimos e, se foi cortado, o motivo; nunca se apaga (passo 2: a proposta
@@ -50,42 +47,13 @@ itens, a versão, quem abriu a proposta, as disponibilidades, as opiniões, a de
 O total por pessoa é uma função dos itens (\texttt{TotalPorPessoa() = Soma(itens)}, sem os cortados), por isso não pode
 ficar desatualizado.\par}
 
-\paragraph{Predicados do domínio.} Dão nome às regras e são usados tanto nos contratos como na implementação e nos cenários
-(Listagem~\ref{lst:f2-pred}). Quem tem de responder são os \texttt{Respondentes()}: os membros, menos o organizador. Um
+\paragraph{Predicados do domínio.} Dão nome às regras e são usados tanto nos contratos como na implementação e nos
+cenários. Quem tem de responder são os \texttt{Respondentes()}: os membros, menos o organizador. Um
 membro \texttt{Respondeu} se indicou as datas e deu opinião, na versão atual, sobre todos os itens ativos;
-\texttt{Faltam()} é o conjunto dos respondentes que não responderam (5, 5a); \texttt{Divergencias()} é o conjunto dos
+\texttt{Faltam()} é o conjunto dos membros que ainda não responderam (5, 5a); \texttt{Divergencias()} é o conjunto dos
 itens que algum membro, na versão atual, não aceita (4a); \texttt{VistaDe(m)} é o que o membro~\texttt{m} vê quando abre a
-proposta e não depende de~\texttt{m} (garantia mínima).
-
-\begin{lstlisting}[caption={F2: predicados do domínio (excerto de \texttt{DecisaoGrupo.dfy})},label={lst:f2-pred}]
-function Respondentes(): set<MembroId>
-{ membros - {organizador} }
-
-predicate OpinioesAtuais(m: MembroId) reads this
-{ m in opinioes && opinioes[m].versao == versao }
-
-// 5: respondeu à versão atual = datas + opinião sobre todos os itens ativos.
-predicate Respondeu(m: MembroId) reads this
-{ m in disponibilidades && OpinioesAtuais(m) && ItensAtivos() <= opinioes[m].porItem.Keys }
-
-// 5, 5a: quem ainda falta responder à versão atual.
-function Faltam(): set<MembroId> reads this
-{ set m | m in Respondentes() && !Respondeu(m) }
-
-// 4a: itens que algum membro, na versão atual, diz que não aceita.
-predicate Rejeita(m: MembroId, i: nat) reads this
-{ OpinioesAtuais(m) && i in opinioes[m].porItem && !opinioes[m].porItem[i] }
-
-function Divergencias(): set<nat> reads this
-{ set m, i | m in opinioes.Keys && i in opinioes[m].porItem.Keys && Rejeita(m, i) :: i }
-
-predicate DecisaoAtual() reads this
-{ decisao.Some? && decisao.value.versao == versao }
-
-// Garantia mínima: o que um membro vê não depende de quem é.
-function VistaDe(m: MembroId): Vista requires m in membros reads this
-{ Vista(versao, itens, TotalPorPessoa(), inicioProposto, fimProposto, decisao, avisos) }
-\end{lstlisting}
+proposta; é igual para todos os membros e corresponde sempre à versão atual (garantia mínima, provada no lema
+\texttt{MesmaVista}).
 
 \paragraph{Invariante de classe.} \texttt{Valid()} (Listagem~\ref{lst:f2-valid}) é pré e pós-condição de todos os métodos
 e é estabelecido pelo construtor. Codifica o requisito (i) (só membros têm respostas e cada resposta refere-se a uma
@@ -111,7 +79,7 @@ ghost predicate Valid() reads this
 \end{lstlisting}
 
 {\sloppy\paragraph{Contratos dos métodos.} A Tabela~\ref{tab:f2-metodos} resume cada método; a Listagem~\ref{lst:f2-contratos}
-mostra os três contratos centrais. Todos exigem e garantem \texttt{Valid()} e dizem o que \emph{não} mudam, com três
+mostra os dois contratos centrais. Todos exigem e garantem \texttt{Valid()} e dizem o que \emph{não} mudam, com três
 predicados de enquadramento com nome (\texttt{PropostaInalterada}, \texttt{RespostasInalteradas},
 \texttt{RegistosInalterados}). As regras de negócio que um utilizador pode quebrar (quem não é organizador a registar,
 datas alternativas inválidas, responder antes de partilhar) não são \texttt{requires}: o método devolve \texttt{ok} e, se
@@ -143,7 +111,7 @@ SubirPreco(i, novoPreco) & *b & Nova versão; o total sobe exatamente a subida (
 \end{tabularx}
 \end{table}
 
-\begin{lstlisting}[caption={F2: contratos de \texttt{RegistarDecisao}, \texttt{AlterarItem} e \texttt{SubirPreco} (excerto condensado)},label={lst:f2-contratos}]
+\begin{lstlisting}[caption={F2: contratos de \texttt{RegistarDecisao} e \texttt{AlterarItem} (excerto condensado)},label={lst:f2-contratos}]
 // 6, 6a, 6b, 7: só o organizador regista, ligado à versão atual, mesmo com membros em falta.
 method RegistarDecisao(quem: MembroId, texto: string, refs: set<nat>) returns (ok: bool)
   requires Valid() && forall i :: i in refs ==> i < |itens|
@@ -165,17 +133,6 @@ method AlterarItem(i: nat, novo: Item)
   ensures RespostasInalteradas() && RegistosInalterados()     // garantia mínima: ficam guardadas
   ensures Faltam() == Respondentes()                          // ... mas não contam
   ensures forall m :: !Aceita(m)
-
-// *b: o preço sobe; todos são avisados só de quanto subiu.
-method SubirPreco(i: nat, novoPreco: Cents)
-  requires Valid() && i < |itens| && novoPreco > itens[i].precoPorPessoa
-  modifies this
-  ensures Valid()
-  ensures versao == old(versao) + 1
-  ensures avisos == old(avisos) + [SubidaDePreco(i, novoPreco - old(itens)[i].precoPorPessoa)]
-  ensures !old(itens)[i].cortado ==>
-            TotalPorPessoa() == old(TotalPorPessoa()) + (novoPreco - old(itens)[i].precoPorPessoa)
-  ensures RespostasInalteradas() && Faltam() == Respondentes()
 \end{lstlisting}
 
 {\sloppy\paragraph{Lemas.} \texttt{MesmaVista()} garante que dois membros quaisquer veem a mesma \texttt{Vista}, e que é a versão
@@ -192,14 +149,18 @@ total quando se troca um item.\par}
 que a atual) sem a contar. Uma decisão registada antes de uma subida fica ligada à versão antiga e
 \texttt{DecisaoAtual()} passa a falso; não é apagada.
 
-\paragraph{Decisões de especificação.} (1) «Respondeu» exige as datas e uma opinião sobre todos os itens ativos, na
-versão atual; uma resposta parcial não conta (o cenário 5a fala em «as suas datas e a sua opinião sobre cada item»). (2) A
-versão é da proposta inteira: alterar um item invalida a aceitação de todos. (3) Registar a decisão não exige que não haja
-divergência: na extensão 4a o organizador pode manter o item e seguir para o passo 6. (4) A disponibilidade não tem
-versão: as datas em que alguém pode ir não mudam por um preço subir. (5) Ficam de fora a extensão 5b (prazo, Release~2),
-o envio real das notificações (o aviso fica na \texttt{Vista} que todos veem), o canal e o tempo, e o aviso de limite
-quando 313\,€ passa os 300\,€ (é da F1, UC-02 4b). A lista completa de pressupostos, ambiguidades e omissões está no fim
-do ficheiro (§9).
+\paragraph{Decisões de especificação.} Os pontos que o UC-04 e os cenários deixavam em aberto foram decididos pela
+equipa:
+\begin{itemize}[noitemsep]
+  \item «Respondeu» exige as datas e uma opinião sobre todos os itens ativos, na versão atual.
+  \item A versão é da proposta inteira: alterar um item invalida a aceitação de todos.
+  \item O organizador só vê as divergências da versão atual; as anteriores ficam guardadas.
+  \item Uma decisão deixa de valer se o preço subir depois; fica guardada, mas \texttt{DecisaoAtual()} passa a falso.
+  \item As datas de um membro continuam válidas numa nova versão; só as opiniões são pedidas de novo.
+  \item Registar a decisão não exige ausência de divergências (extensão 4a).
+\end{itemize}
+Ficam de fora: o prazo (5b, Release~2), o envio real de notificações, o canal e o tempo, e o aviso de limite em *b
+(é da F1, UC-02 4b). Os pressupostos e omissões estão no fim do ficheiro (§9).
 
 %----------------------------------------------------------
 \subsection{F3. Limites da viagem (UC-01)}\label{sec:spec-f3}
@@ -207,9 +168,7 @@ do ficheiro (§9).
 Os limites são o ponto de partida de tudo o que o \projeto{} compara: o limite por pessoa e a janela de datas em que o
 grupo pode viajar. Os dois erros que a especificação tem de impedir são opostos: comparar uma opção com um limite que o
 organizador nunca indicou (UC-01 1a: o grupo respondeu «depende do preço»), e, quando a janela muda, não assinalar uma
-opção que ficou fora, ou assinalar uma que não ficou (*a) \reg{UE09}. O ficheiro foi gerado a partir de todos os cenários
-do \textit{feature} do UC-01, com a mesma estrutura da F2 (mapa de passos, tabela de requisitos, interações entre
-cenários e, no fim, pressupostos, ambiguidades e omissões).
+opção que ficou fora, ou assinalar uma que não ficou (*a) \reg{UE09}.
 
 \paragraph{Tipos e estado.} Uma \texttt{Janela(inicio, fim)} é um intervalo de dias; uma \texttt{Opcao} tem nome, tipo,
 preço por pessoa em cêntimos e a lista das suas datas (ida, volta, noites), porque a regra 3a fala de «alguma das suas
@@ -218,32 +177,11 @@ datas»; uma \texttt{Comparacao} é \texttt{SemLimite}, \texttt{DentroDoLimite} 
 destino»), o limite por pessoa e a janela, ambos opcionais (\texttt{None} = ainda não indicado), as opções juntadas e o
 conjunto das opções assinaladas como fora das datas.
 
-\paragraph{Predicados do domínio.} (Listagem~\ref{lst:f3-pred}.) \texttt{JanelaValida} e \texttt{LimiteValido}
+{\sloppy\paragraph{Predicados do domínio.} \texttt{JanelaValida} e \texttt{LimiteValido}
 codificam o requisito (i); \texttt{ForaDaJanela} codifica (iii): uma opção está fora se e só se alguma das suas datas está
 fora (os extremos contam como dentro); \texttt{CompararComLimite} codifica (ii): sem limite, o resultado é
 \texttt{SemLimite} e a opção não é comparada com nenhum valor. \texttt{ForaDasDatas()} é o conjunto das opções fora da
-janela atual, vazio se não há janela.
-
-\begin{lstlisting}[caption={F3: predicados do domínio (excerto de \texttt{LimitesViagem.dfy})},label={lst:f3-pred}]
-predicate JanelaValida(j: Janela) { j.inicio <= j.fim }
-predicate LimiteValido(l: Cents) { l > 0 }                  // 0 € não é um limite
-predicate DiaDentro(d: Dia, j: Janela) { j.inicio <= d <= j.fim }
-
-// 3a: fora da janela se e só se alguma das suas datas está fora.
-predicate ForaDaJanela(o: Opcao, j: Janela)
-{ exists k :: 0 <= k < |o.datas| && !DiaDentro(o.datas[k], j) }
-
-// 1a: sem limite, a opção não é comparada com nenhum valor.
-function CompararComLimite(o: Opcao, limite: Option<Cents>): Comparacao
-{
-  match limite
-  case None => SemLimite
-  case Some(l) => if o.precoPorPessoa <= l then DentroDoLimite else AcimaDoLimite
-}
-
-function ForaDasDatas(): set<nat> reads this
-{ if janela.None? then {} else set i: nat | i < |opcoes| && ForaDaJanela(opcoes[i], janela.value) }
-\end{lstlisting}
+janela atual, vazio se não há janela.\par}
 
 \paragraph{Invariante de classe.} \texttt{Valid()} tem três conjuntos: o limite, quando existe, é positivo; a janela,
 quando existe, é válida; e \texttt{assinaladas == ForaDasDatas()}, isto é, as opções assinaladas são \emph{exatamente} as
@@ -273,7 +211,7 @@ JuntarOpcao(o) & 1a & Junta a opção ao fim. Lembra que não há limite sse nã
 \end{tabularx}
 \end{table}
 
-\begin{lstlisting}[caption={F3: contratos de \texttt{DefinirJanela} e \texttt{JuntarOpcao}},label={lst:f3-contratos}]
+\begin{lstlisting}[caption={F3: contrato de \texttt{DefinirJanela}},label={lst:f3-contratos}]
 // 3, 4, 3a, *a: o organizador indica a (nova) janela de datas.
 method DefinirJanela(inicio: Dia, fim: Dia) returns (ok: bool, ficaramFora: set<nat>)
   requires Valid()
@@ -286,17 +224,6 @@ method DefinirJanela(inicio: Dia, fim: Dia) returns (ok: bool, ficaramFora: set<
   ensures opcoes == old(opcoes)                                     // *a: nada é apagado
   ensures limitePorPessoa == old(limitePorPessoa)                   // «o limite continua guardado»
   ensures destino == old(destino)                                   // 3a: «continua sem destino»
-
-// 1a: o organizador junta uma oferta à viagem.
-method JuntarOpcao(o: Opcao) returns (lembreteSemLimite: bool, foraDasDatas: bool)
-  requires Valid()
-  modifies this
-  ensures Valid()
-  ensures opcoes == old(opcoes) + [o]
-  ensures lembreteSemLimite <==> limitePorPessoa.None?
-  ensures ComparacaoDe(|opcoes| - 1) == CompararComLimite(o, limitePorPessoa)
-  ensures foraDasDatas <==> (janela.Some? && ForaDaJanela(o, janela.value))
-  ensures limitePorPessoa == old(limitePorPessoa) && janela == old(janela) && destino == old(destino)
 \end{lstlisting}
 
 {\sloppy\paragraph{Lema e interação entre cenários.} O lema \texttt{SoComparaComLimiteIndicado} diz a garantia mínima para todas
@@ -307,9 +234,12 @@ verifica que as duas ordens dão o mesmo estado, e \texttt{CenarioOrdemOpcoesEJa
 depois de indicar a janela dá as mesmas assinaladas. O conflito possível (*a «apagar» as opções que ficaram fora) é
 impedido pelo \texttt{ensures opcoes == old(opcoes)}: as opções ficam, só passam a estar assinaladas.\par}
 
-\paragraph{Decisões de especificação.} (1) O aviso de *a lista todas as opções fora da nova janela, incluindo as que já
-estavam fora; o UC-01 não diz se devem ser só as que acabaram de sair (nesse caso o aviso seria
-\texttt{ForaDasDatas() - old(assinaladas)}). (2) Sem janela, nenhuma opção está fora, pelo mesmo princípio da garantia
-sobre o limite. (3) A comparação com o limite é por opção; a comparação do total é da F1 (UC-02 4b). (4) Ficam de fora
-as condições do grupo e a conversa que dispara *a (acontecem fora do \projeto{}), retirar um limite já indicado (o caso
-de uso não o prevê) e a escolha do destino.
+\paragraph{Decisões de especificação.} Os pontos que o UC-01 deixava em aberto foram decididos pela equipa:
+\begin{itemize}[noitemsep]
+  \item O aviso de *a lista todas as opções fora da nova janela, não só as que acabaram de sair.
+  \item Depois de indicado, o limite não pode ser retirado.
+  \item Uma opção sem datas está dentro da janela; sem janela, nenhuma opção está fora.
+  \item A comparação com o limite é por opção; a do total é da F1 (UC-02 4b).
+\end{itemize}
+Ficam de fora as condições do grupo e a conversa que dispara *a (acontecem fora do \projeto{}) e a escolha do
+destino.

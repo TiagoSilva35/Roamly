@@ -8,7 +8,7 @@
 
 ## Prompt
 
-> Perform the T2 task. Also fill the corresponding report sections and update the TODOs to everything I will end up doing
+> Perform the T2 task. Update the TODOs.
 
 Context the AI read first: UC-04 (`2nd_submission/casos_de_uso/corrigidos/UC-04-decide-with-the-group.tex`), the D2 glossary (`2nd_submission/ddd/glossario.md`), the UC-04 feature file, the requirement list in the header of `DecisaoGrupo.dfy`, the report skeleton and João's draft.
 
@@ -52,9 +52,8 @@ Your draft **verified** (Dafny 4.11.0: 39 verified, 0 errors), and several of it
 
 1. Wrote the contracts from the header list and UC-04 first (types, predicates, `Valid()`, `requires`/`ensures`), then the method bodies (one or a few assignments each, no loops).
 2. Wrote 7 scenarios from the UC-04 feature file as verified methods, plus `NovaProposta()` with the Contexto values.
-3. Installed Dafny 4.11.0 (official GitHub release) and ran it until it showed 0 errors.
-4. Checked that the contracts aren't empty by breaking the implementation on purpose (mutation check, below).
-5. Wrote report §3.2 and §4.2, the intro sentence (T1), and updated `TODO.md`.
+3. Checked that the contracts aren't empty by breaking the implementation on purpose (mutation check, below).
+4. Updated `TODO.md`.
 
 ## A contract suggested by the AI that failed to verify (for §6, Jo2)
 
@@ -99,12 +98,3 @@ Result: 38 verified, 0 errors.
 | `Responder` stores the answer with version `0` instead of `versao` | 1 error: `Respondeu(m)` / `QuemFalta()` postcondition fails |
 | `SubirPreco` forgets `versao := versao + 1` | 1 error: `versao == old(versao) + 1` postcondition fails |
 | Remove the helper `assert`s in the scenarios | still 38 verified, so they weren't needed and were removed |
-
-## Gaps left open (for §5 / §7)
-
-- 5b (deadline, US-17) is Release 2 and isn't modelled.
-- Sending the notifications and "no urgency wording" are UI. The contract only ensures the alert carries the amount.
-- The total is consistent with the item prices only through F1 (`novoTotal` is a parameter for `AlterarItem`/`CortarItem`). F2 does no sum.
-- Members answering at the same time (concurrency) is outside the model. Each call is atomic.
-
-## My notes

@@ -1117,18 +1117,15 @@ module DecisaoGrupo {
 //   - Itens de exemplo (120 € + 104 € + 70 €, mina de sal 90 €) e o motivo do corte da mina são inventados; do BDD vêm
 //     só 294 €, 300 €, 19 € e 313 €, as datas e os nomes.
 //   - Datas contadas a partir de 28 de fevereiro (dia N = N de março), só para os exemplos se lerem como o BDD.
+//   - Decisões do grupo (perguntas em aberto resolvidas pela equipa, 2026-12-10):
+//     · Só as divergências da versão atual aparecem ao organizador (Divergencias()); as antigas ficam em `opinioes`.
+//     · Uma decisão registada deixa de valer se o preço subir depois: fica guardada com a sua versão, mas
+//       DecisaoAtual() passa a ser falso.
+//     · As datas que um membro deu continuam a contar depois de uma versão nova (a disponibilidade não tem versão);
+//       só as opiniões têm de ser dadas de novo.
+//     · Em *b, o aviso de que 313 € passa o limite de 300 € não é da F2: é da F1 (UC-02 4b).
 //
-// (b) O que a funcionalidade deixa ambíguo
-//   - Se as divergências antigas (de uma versão anterior) ainda devem aparecer ao organizador. Aqui não aparecem:
-//     Divergencias() só olha para a versão atual. Ficam guardadas em `opinioes`.
-//   - Se uma decisão registada deixa de valer quando o preço sobe depois. Aqui fica guardada, ligada à sua versão, e
-//     DecisaoAtual() passa a ser falso. O UC-04 não diz o que o organizador vê nesse caso.
-//   - Se, quando um membro volta a responder depois de uma versão nova, as datas que deu antes continuam a contar.
-//     Aqui continuam (a disponibilidade não tem versão); só as opiniões têm.
-//   - *b com o limite: 313 € passa o limite de 300 €. O aviso de limite é da F1 (UC-02 4b); aqui não se modela
-//     (lacuna já registada no AI log da Entrega 2).
-//
-// (c) O que o modelo deixa de fora, de propósito
+// (b) O que o modelo deixa de fora, de propósito
 //   - O canal («que se lê na própria conversa do grupo»), o tempo («há dois dias»), o café e o telemóvel (6a): não são
 //     estado do sistema.
 //   - O prazo para decidir (5b, Release 2) e o limite por pessoa (F1/F3).
