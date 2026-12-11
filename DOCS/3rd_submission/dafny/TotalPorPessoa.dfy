@@ -106,7 +106,7 @@
 // E o voo, o alojamento e as atividades guardados somam N €          | AdicionarOpcao(...) para cada opção
 // Quando o organizador escolhe o voo, o alojamento e as atividades   | ConsultarTotal() / VerificarLimite()
 // Então o organizador vê, num só sítio, o total de N € por pessoa    | ConsultarTotal(): total == TotalPorPessoa()
-// E o organizador vê o preço de cada opção e os seus extras          | campos preco, extras de cada Opcao (leitura)
+// E o organizador vê o preço de cada opção e os seus extras          | campos preco, extras de cada Opcao (assert)
 // E o organizador vê que a viagem cabe no limite de 300 €            | VerificarLimite(): !aviso
 // E a proposta mostra o total de 294 €, pronto para ser partilhado   | campo totalPorPessoa (Valid: == Soma(opcoes))
 // Dado que o site do voo indica a bagagem de porão a 34 €            | Opcao(..., extras := 3400, ...)
@@ -121,7 +121,7 @@
 // E o organizador é lembrado de que não há limite com que comparar   | VerificarLimite(): semLimite && !aviso
 // E o organizador é avisado de que o total passou o limite de 300 €  | VerificarLimite(): aviso <==> PassaLimite(...)
 // Dado que as opções escolhidas têm um total de N € por pessoa       | totalPorPessoa == N (depois de AdicionarOpcao)
-// Quando o preço do voo sobe 19 € por pessoa                         | MudarPreco(I, preco + 1900)
+// Quando o preço do voo sobe 19 € por pessoa                         | MudarPreco(I_VOO, preco + 1900)
 // Então o organizador vê o novo total de 313 € por pessoa            | MudarPreco: o total muda pela diferença
 // E incluem a visita à mina de sal, de 28 € por pessoa               | AdicionarOpcao(mina)
 // Quando o organizador corta a visita à mina de sal                  | CortarOpcao(I): ok
@@ -130,7 +130,9 @@
 // E a visita à mina de sal ... está marcada como cortada             | opcoes[I].cortada == true
 // Quando o organizador repõe a visita à mina de sal                  | ReporOpcao(I): ok
 // Então o organizador vê o novo total de 322 € por pessoa            | ReporOpcao: total sobe o PrecoFinal da mina
-// Quando o site do fornecedor do voo deixa de poder ser lido (*c)    | NÃO MODELADO: sistema externo (9.c)
+// Quando o site do fornecedor do voo deixa de poder ser lido (*c)    | MarcarIlegivel(I_VOO)
+// Então o total continua a ser de 294 €, com o último preço do voo   | MarcarIlegivel: total e preco inalterados
+// E o organizador vê que o preço do voo pode estar desatualizado     | AssinalarDesatualizadas()
 //
 // -----------------------------------------------------------------------------------------------------
 // 3. REQUISITOS DA TAREFA G1 (TODO.md, relatório §3.1) -> ELEMENTO DAFNY
@@ -146,6 +148,9 @@
 //   diferença [US-09]                                                  |
 // *b: cortar tira exatamente o seu valor; o item continua na proposta  | CortarOpcao, ReporOpcao (ok: bool);
 //   como cortado; repor volta ao total anterior [US-10]                |   CenarioCortarERepor
+// *c: uma oferta que deixa de poder ser lida mantém o último preço     | desatualizada; MarcarIlegivel,
+//   conhecido e fica assinalada como podendo estar desatualizada       |   Desatualizadas(),
+//   [US-08]                                                            |   AssinalarDesatualizadas
 //
 // -----------------------------------------------------------------------------------------------------
 // 4. INTERAÇÃO ENTRE CENÁRIOS
@@ -157,6 +162,10 @@
 //   acontecer em qualquer passo). CenarioOrdemCorteEPreco executa as duas ordens e verifica que dão o mesmo total.
 // - Conflito *a vs *b: mudar o preço de uma opção cortada. O preço fica guardado (o item continua visível), mas o
 //   total não muda, porque uma opção cortada vale 0 (ValorNoTotal). Ao repô-la, entra com o preço novo.
+// - *c vs *a: uma nova leitura com sucesso (MudarPreco, mesmo que o preço seja igual) retira o sinal de
+//   desatualizada. A ordem importa para o sinal, mas não para o total (CenarioOrdemLeituraEPreco).
+// - *c vs *b: uma opção cortada não é assinalada como desatualizada, porque não conta; o sinal fica guardado
+//   e volta a aparecer se a opção for reposta (CenarioDesatualizadaCortada).
 // - Conflito *b consigo mesmo: cortar uma opção já cortada, ou repor uma que não está cortada. São regras que o
 //   utilizador pode quebrar: o método devolve ok == false e não muda nada (ver «Convenções»).
 //
@@ -183,9 +192,10 @@ module TotalPorPessoa {
   // - preco: preço base por pessoa;
   // - extras: extras conhecidos por pessoa, p. ex. a bagagem de porão (US-06);
   // - extrasPorConfirmar: o site não revela o preço dos extras (2a); é um sinal, não um valor;
-  // - cortada: o organizador cortou a opção (US-10). Cortar não apaga: a opção fica «riscada mas visível».
+  // - cortada: o organizador cortou a opção (US-10). Cortar não apaga: a opção fica «riscada mas visível»;
+  // - desatualizada: a oferta deixou de poder ser lida (*c); o preço guardado é o último conhecido.
   datatype Opcao = Opcao(nome: string, tipo: TipoOpcao, preco: Cents, extras: Cents,
-                         extrasPorConfirmar: bool, cortada: bool)
+                         extrasPorConfirmar: bool, cortada: bool, desatualizada: bool)
 
   // Limite por pessoa (glossário: «Orçamento»). Pode ainda não estar definido (4a, UC-01 1a).
   datatype Limite = SemLimite | ComLimite(valor: Cents)
@@ -310,7 +320,16 @@ module TotalPorPessoa {
       set i | 0 <= i < |opcoes| && !opcoes[i].cortada && opcoes[i].extrasPorConfirmar
     }
 
+    // *c: as opções que contam para o total mas cujo preço pode estar desatualizado.
+    function Desatualizadas(): set<nat>
+      reads this
+    {
+      set i | 0 <= i < |opcoes| && !opcoes[i].cortada && opcoes[i].desatualizada
+    }
+
     // Nova proposta, ainda sem opções, com o limite da viagem.
+    // `requires` e não `ok: bool`: o limite que o utilizador escreve (p. ex. 0 €) é validado no UC-01 (F3);
+    // aqui só chega um limite já aceite.
     constructor (lim: Limite)
       requires LimiteValido(lim)
       ensures Valid()
@@ -417,20 +436,58 @@ module TotalPorPessoa {
       requires Valid() && i < |opcoes|
       modifies this
       ensures Valid()
-      // Só muda o preço base dessa opção; o resto da proposta fica igual.
-      ensures opcoes == old(opcoes)[i := old(opcoes)[i].(preco := novoPreco)]
+      // Só muda o preço base dessa opção e retira o sinal de desatualizada (o preço acabou de ser lido);
+      // o resto da proposta fica igual.
+      ensures opcoes == old(opcoes)[i := old(opcoes)[i].(preco := novoPreco, desatualizada := false)]
       // O total muda exatamente pela diferença (escrito sem subtração de nat).
       ensures totalPorPessoa + ValorNoTotal(old(opcoes)[i])
               == old(totalPorPessoa) + ValorNoTotal(opcoes[i])
       // Uma opção cortada não conta: mudar o seu preço não muda o total (conflito *a vs *b, ver cabeçalho 4).
       ensures old(opcoes)[i].cortada ==> totalPorPessoa == old(totalPorPessoa)
     {
-      var nova := opcoes[i].(preco := novoPreco);
+      var nova := opcoes[i].(preco := novoPreco, desatualizada := false);
       // Guardar o valor antigo antes de trocar: `old(...)` não pode ser usado em código executável.
       var valorAntigo := ValorNoTotal(opcoes[i]);
       SomaComItemTrocado(opcoes, i, nova);
       opcoes := opcoes[i := nova];
       totalPorPessoa := totalPorPessoa - valorAntigo + ValorNoTotal(nova);
+    }
+
+    // -------------------------------------------------------------------------------------------------
+    // *c: «Quando o site do fornecedor do voo deixa de poder ser lido
+    //      Então o total continua a ser de 294 €, com o último preço conhecido do voo»
+    // Detetar a falha é do sistema externo; aqui fica o que o Roamly faz depois de a detetar.
+    // -------------------------------------------------------------------------------------------------
+    method MarcarIlegivel(i: nat)
+      requires Valid() && i < |opcoes|
+      modifies this
+      ensures Valid()
+      // Só muda o sinal: o preço e os extras ficam com o último valor conhecido.
+      ensures opcoes == old(opcoes)[i := old(opcoes)[i].(desatualizada := true)]
+      ensures totalPorPessoa == old(totalPorPessoa)
+    {
+      var nova := opcoes[i].(desatualizada := true);
+      SomaComItemTrocado(opcoes, i, nova);
+      opcoes := opcoes[i := nova];
+    }
+
+    // *c: «E o organizador vê que o preço do voo pode estar desatualizado»
+    method AssinalarDesatualizadas() returns (assinaladas: set<nat>)
+      requires Valid()
+      ensures assinaladas == Desatualizadas()
+    {
+      assinaladas := {};
+      var k := 0;
+      while k < |opcoes|
+        // As posições já vistas que cumprem a regra estão todas no conjunto, e só essas.
+        invariant 0 <= k <= |opcoes|
+        invariant assinaladas == set i | 0 <= i < k && !opcoes[i].cortada && opcoes[i].desatualizada
+      {
+        if !opcoes[k].cortada && opcoes[k].desatualizada {
+          assinaladas := assinaladas + {k};
+        }
+        k := k + 1;
+      }
     }
 
     // -------------------------------------------------------------------------------------------------
@@ -445,7 +502,7 @@ module TotalPorPessoa {
       ensures ok <==> !old(opcoes)[i].cortada
       // A opção não sai da proposta (nada é apagado).
       ensures |opcoes| == |old(opcoes)|
-      // Se correu bem: a opção fica igual, só marcada como cortada, e o total desce exatamente o seu preço final.
+      // Se correu bem: a opção fica marcada como cortada, e o total desce exatamente o seu preço final.
       ensures ok ==> opcoes == old(opcoes)[i := old(opcoes)[i].(cortada := true)]
       ensures ok ==> totalPorPessoa + PrecoFinal(old(opcoes)[i]) == old(totalPorPessoa)
       // Se não: nada muda.
@@ -498,10 +555,10 @@ module TotalPorPessoa {
 
   // Opções de exemplo. Pressuposto: o BDD só fixa os totais (294 €, 303 €, 313 €, 322 €), a bagagem (34 €) e a mina
   // (28 €); a divisão por opções é ilustrativa (ver 9.a). 174 € + 96 € + 24 € = 294 €; com a mina, 322 €.
-  const VOO: Opcao := Opcao("Voo Porto-Cracóvia", Voo, 14000, 3400, false, false)             // 140 € + bagagem 34 €
-  const ALOJAMENTO: Opcao := Opcao("Quarto privado, 4 noites", Alojamento, 9600, 0, false, false) // 24 €/noite x 4
-  const VISITA_GUIADA: Opcao := Opcao("Visita guiada ao centro", Atividade, 2400, 0, false, false)
-  const MINA: Opcao := Opcao("Visita à mina de sal", Atividade, 2800, 0, false, false)          // 28 € (UE12)
+  const VOO: Opcao := Opcao("Voo Porto-Cracóvia", Voo, 14000, 3400, false, false, false)             // 140 € + bagagem 34 €
+  const ALOJAMENTO: Opcao := Opcao("Quarto privado, 4 noites", Alojamento, 9600, 0, false, false, false) // 24 €/noite x 4
+  const VISITA_GUIADA: Opcao := Opcao("Visita guiada ao centro", Atividade, 2400, 0, false, false, false)
+  const MINA: Opcao := Opcao("Visita à mina de sal", Atividade, 2800, 0, false, false, false)          // 28 € (UE12)
 
   // Índices das opções, pela ordem em que são guardadas nos cenários.
   const I_VOO: nat := 0
@@ -534,6 +591,10 @@ module TotalPorPessoa {
     var aviso, semLimite := p.VerificarLimite();
     // Então o organizador vê, num só sítio, o total de 294 € por pessoa
     assert total == 29400;
+    // E o organizador vê o preço de cada opção e os seus extras
+    assert p.opcoes[0].preco == 14000 && p.opcoes[0].extras == 3400;
+    assert p.opcoes[1].preco == 9600 && p.opcoes[1].extras == 0;
+    assert p.opcoes[2].preco == 2400 && p.opcoes[2].extras == 0;
     // E o organizador vê que a viagem cabe no limite de 300 € por pessoa
     assert !aviso && !semLimite;
     // E a proposta mostra o total de 294 € por pessoa
@@ -544,7 +605,7 @@ module TotalPorPessoa {
   method CenarioTotalIgualAoLimite()
   {
     var p := new Proposta(ComLimite(LIMITE_300));
-    p.AdicionarOpcao(Opcao("Pacote", Voo, 30000, 0, false, false));
+    p.AdicionarOpcao(Opcao("Pacote", Voo, 30000, 0, false, false, false));
     var aviso, semLimite := p.VerificarLimite();
     assert p.totalPorPessoa == 30000 && !aviso;
   }
@@ -650,7 +711,7 @@ module TotalPorPessoa {
     assert p.totalPorPessoa == 31300;
     // E o organizador é avisado de que o total passou o limite de 300 € por pessoa
     var aviso, semLimite := p.VerificarLimite();
-    assert aviso;
+    assert aviso && !semLimite;
   }
 
   // Negativo: subir o preço de uma opção cortada não muda o total.
@@ -742,6 +803,60 @@ module TotalPorPessoa {
     assert p1.totalPorPessoa == p2.totalPorPessoa == 31300;
   }
 
+  // ---------- *c ----------
+
+  // Cenário: O site do fornecedor de uma oferta escolhida deixa de poder ser lido
+  method CenarioSiteIlegivel()
+  {
+    // Dado que as opções escolhidas têm um total de 294 € por pessoa
+    var p := TresOpcoes(ComLimite(LIMITE_300));
+    // Quando o site do fornecedor do voo deixa de poder ser lido
+    p.MarcarIlegivel(I_VOO);
+    // Então o total continua a ser de 294 € por pessoa, com o último preço conhecido do voo
+    assert p.totalPorPessoa == 29400 && p.opcoes[I_VOO].preco == VOO.preco && p.opcoes[I_VOO].extras == VOO.extras;
+    // E o organizador vê que o preço do voo pode estar desatualizado
+    var assinaladas := p.AssinalarDesatualizadas();
+    assert assinaladas == {I_VOO};
+  }
+
+  // Negativo: com todos os sites legíveis, nada é assinalado.
+  method CenarioSitesLegiveis()
+  {
+    var p := TresOpcoes(ComLimite(LIMITE_300));
+    var assinaladas := p.AssinalarDesatualizadas();
+    assert assinaladas == {};
+  }
+
+  // *c com *b: uma opção cortada não é assinalada; ao repô-la, o sinal volta a aparecer.
+  method CenarioDesatualizadaCortada()
+  {
+    var p := TresOpcoes(ComLimite(LIMITE_300));
+    p.MarcarIlegivel(I_VOO);
+    var ok := p.CortarOpcao(I_VOO);
+    var assinaladas := p.AssinalarDesatualizadas();
+    assert ok && assinaladas == {};
+    ok := p.ReporOpcao(I_VOO);
+    assinaladas := p.AssinalarDesatualizadas();
+    assert ok && assinaladas == {I_VOO};
+  }
+
+  // *c com *a, nas duas ordens: o total é o mesmo; o sinal só fica se a falha for depois da última leitura.
+  method CenarioOrdemLeituraEPreco()
+  {
+    var p1 := TresOpcoes(ComLimite(LIMITE_300));
+    p1.MarcarIlegivel(I_VOO);
+    p1.MudarPreco(I_VOO, VOO.preco + 1900);
+    var s1 := p1.AssinalarDesatualizadas();
+
+    var p2 := TresOpcoes(ComLimite(LIMITE_300));
+    p2.MudarPreco(I_VOO, VOO.preco + 1900);
+    p2.MarcarIlegivel(I_VOO);
+    var s2 := p2.AssinalarDesatualizadas();
+
+    assert p1.totalPorPessoa == p2.totalPorPessoa == 31300;
+    assert s1 == {} && s2 == {I_VOO};
+  }
+
   // Confirma em execução que o total guardado é o recalculado de raiz (Valid (1)).
   method CenarioRecalcular()
   {
@@ -771,6 +886,10 @@ module TotalPorPessoa {
     CenarioCortarERepor();             print "ok  *b: cortar e repor volta ao total anterior\n";
     CenarioOrdemCorteEPreco();         print "ok  *a/*b: a ordem do corte e da subida não importa\n";
     CenarioRecalcular();               print "ok  passo 2: o total guardado é o recalculado\n";
+    CenarioSiteIlegivel();             print "ok  *c: o site do fornecedor deixa de poder ser lido\n";
+    CenarioSitesLegiveis();            print "ok  negativo: sites legíveis, nada assinalado\n";
+    CenarioDesatualizadaCortada();     print "ok  *c/*b: opção cortada não é assinalada\n";
+    CenarioOrdemLeituraEPreco();       print "ok  *c/*a: as duas ordens\n";
   }
 }
 
@@ -781,11 +900,13 @@ module TotalPorPessoa {
 // (a) Pressupostos
 //   - Os valores das opções são por pessoa: o «total por pessoa» é a soma direta, sem dividir pelo grupo.
 //   - Divisão por opções inventada: voo 140 € + bagagem 34 €, quarto privado 24 €/noite x 4 noites = 96 € (UE05 dá
-//     24 €/noite; as 4 noites são pressuposto), visita guiada 24 €; o voo de 4b custa 173 € para dar 303 €. Do BDD
+//     24 €/noite; as 4 noites são as da viagem da entrevista), visita guiada 24 €; o voo de 4b custa 173 € para dar 303 €. Do BDD
 //     e da entrevista vêm 294 €, 300 €, 303 €, 313 €, 322 €, 19 €, 34 € e 28 €.
 //   - «Passar o limite» é ser estritamente maior: 300 € num limite de 300 € cabe.
 //   - Repor uma opção põe-na de volta a contar (cortada := false). O UC-02 só pede que o total volte ao anterior.
 //   - O limite é lido (vem do UC-01, F3); aqui é fixo para a proposta (const).
+//
+//   - Uma nova leitura do preço (MudarPreco) retira o sinal de desatualizada.
 //
 // (b) O que a funcionalidade deixa ambíguo
 //   - Se uma opção cortada com extras por confirmar deve continuar assinalada. Aqui não: não conta no total.
@@ -795,8 +916,9 @@ module TotalPorPessoa {
 //     VerificarLimite() depois de MudarPreco() (CenarioPrecoSobe); não há um método que faça as duas coisas.
 //
 // (c) O que o modelo deixa de fora, de propósito
-//   - Ler as ofertas nos sites dos fornecedores e *c (o site deixa de poder ser lido): sistema externo.
-//   - 2b, transporte até ao aeroporto (US-29, Release 2).
+//   - Ler as ofertas nos sites e detetar que um deixou de poder ser lido: sistema externo.
+//   - 2b, transporte até ao aeroporto (US-29, Release 2). O glossário inclui-o no «Total por pessoa»; o total
+//     deste modelo é o da Release 1.
 //   - O que é só ecrã: «vê o preço de cada opção» e «a proposta mostra o total» são leituras dos campos.
 //   - O grupo (Amigo A, Amigo B) e a resposta «depende do preço»: são contexto do UC-01 e do UC-04 (F2, F3).
 //   - Trocar uma opção por outra da área 2 (4b, «troca uma opção»): pode fazer-se com CortarOpcao + AdicionarOpcao.
