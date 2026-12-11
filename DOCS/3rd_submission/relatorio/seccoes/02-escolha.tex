@@ -1,12 +1,18 @@
 %==========================================================
 \section{A nossa escolha}\label{sec:escolha}
 
-\porfazer{J1, José}{Identificar as funcionalidades críticas da Entrega~2 escolhidas para tratamento formal e
-\textbf{justificar} a escolha (obrigatório no enunciado). Para cada uma: de que caso de uso e histórias vem, que garantia do
-caso de uso protege (garantia mínima ou de sucesso), o que corre mal para o grupo se estiver errada (evidência das
-entrevistas, \texttt{\textbackslash reg\{UE06\}}, etc.) e porque se presta a contratos (regras exatas sobre dinheiro, conjuntos e estados, e
-não sobre interface). Dizer também o que ficou de fora e porquê (p.\,ex., ler preços dos sites, que depende de sistemas
-externos). As três funcionalidades da Tabela~\ref{tab:escolha} já estão especificadas (F2 e F3 verificam; F1 em curso).}
+Escolhemos para tratamento formal as funcionalidades em que um erro do sistema prejudica diretamente o grupo, em dinheiro
+ou numa decisão. Cada funcionalidade escolhida cumpre três critérios:
+\begin{itemize}
+  \item \textbf{Protege uma garantia de um caso de uso da Entrega~2.} Nas três funcionalidades, é a garantia mínima: o que
+  o sistema tem de assegurar mesmo quando o objetivo do caso de uso não é atingido.
+  \item \textbf{Há evidência de que o problema existe hoje.} As entrevistas da Entrega~1 mostram o que corre mal sem ela.
+  \item \textbf{A regra pode ser escrita com exatidão.} Fala de valores, conjuntos e estados do domínio (por exemplo, uma
+  soma ou «quem ainda não respondeu»), e não da interface nem de sistemas que o \projeto{} não controla.
+\end{itemize}
+Escolhemos uma funcionalidade por cada caso de uso detalhado da Entrega~2, o que nos permite partir dos cenários BDD já
+escritos.
+
 
 \begin{table}[H]
 \centering\small
@@ -27,3 +33,51 @@ F3. Limites da viagem & UC-01; US-02, US-28 &
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\paragraph{F1. Total por pessoa (UC-02).} O total por pessoa é o número que o organizador usa para saber se a viagem
+cabe no limite e que o grupo usa para decidir se aceita a proposta. Hoje é calculado à mão. O organizador copia os preços
+de cada site para uma folha de cálculo, e o total passa por três valores diferentes (303\,€, 322\,€ e 294\,€)
+\reg{UE06, UE09, UE12}. Além disso, a bagagem de porão só aparece na página de pagamento, e o organizador queixa-se de
+que «isto ninguém diz» \reg{UE07, U0-08, FM.1, SM.16}. Por isso, esta funcionalidade protege a garantia mínima do UC-02,
+segundo a qual «nenhum custo conhecido fica fora do total», o que está por confirmar «fica assinalado no total, em vez de
+ser omitido» e «um item cortado não se perde». Se o total estiver errado, um extra omitido ou um item cortado mal
+subtraído torna-se precisamente a surpresa que o \projeto{} promete evitar. Estas regras podem ser especificadas com
+contratos, que o verificador do Dafny prova, porque cada uma é uma conta exata. O total é a soma dos preços e dos extras
+conhecidos das opções escolhidas e não cortadas, cortar um item tira exatamente o seu valor e repô-lo devolve o total
+anterior, e mudar um preço altera o total apenas pela diferença.
+
+\paragraph{F2. Decisão do grupo (UC-04).} A decisão do grupo faz-se ao longo de vários dias, em sessões de pessoas
+diferentes, e entretanto a proposta e os preços podem mudar. Na entrevista, o grupo demorou dois dias a responder e, nesse
+tempo, o voo subiu 19\,€ \reg{UE08, FM.2, FM.8, SM.17}. Esta funcionalidade protege a garantia mínima do UC-04, segundo a
+qual «as datas e as opiniões já dadas ficam guardadas» e «todos os membros veem a mesma versão, atual, da proposta». Se a
+regra estiver errada, uma opinião dada a uma versão antiga pode contar como aceitação da nova, o organizador pode
+insistir com quem já respondeu, ou pode não perceber que um membro recusa um item, como no caso do «dormitório não»
+\reg{UE05}. Estas regras podem ser especificadas com contratos porque cada uma define exatamente um conjunto ou um estado.
+«Quem falta» são os membros, sem contar o organizador, que ainda não responderam à versão atual, as divergências são os
+itens que algum membro não aceita nessa versão, e só o organizador pode registar a decisão.
+
+\paragraph{F3. Limites da viagem (UC-01).} O limite por pessoa e a janela de datas são a referência com que o \projeto{}
+compara todas as opções da viagem. Na prática, estes limites chegam ao organizador como condições soltas na conversa do
+grupo, como «depende do preço» e «era mais fácil perto do fim de semana» \reg{UE02, U0-03}, e mudam quando já há opções
+na viagem, por exemplo quando o Amigo~B avisa que só pode ir a partir de uma sexta-feira concreta \reg{UE09}. Esta
+funcionalidade protege a garantia mínima do UC-01, segundo a qual «o limite por pessoa e as datas já indicados ficam
+guardados» e «nenhuma opção é comparada com um limite que o organizador não indicou». Se a regra estiver errada, uma opção
+pode ser comparada com um limite que ninguém indicou ou, quando a janela muda, uma opção fora das datas pode não ser
+assinalada, ou pode ser assinalada uma que está dentro. Estas regras podem ser especificadas com contratos porque cada uma
+é uma comparação exata entre datas ou valores. Uma opção está fora da janela se e só se alguma das suas datas fica fora e,
+depois de a janela mudar, as opções assinaladas são exatamente as que estão fora da nova janela.
+
+\paragraph{O que ficou de fora.} Não especificamos formalmente:
+\begin{itemize}
+  \item \textbf{a leitura das ofertas e a vigilância de preços} nos sites dos fornecedores (US-04, US-05, US-08): o
+  resultado depende de páginas externas que o \projeto{} não controla, e um contrato só poderia assumir o que a página
+  devolve. O que o \projeto{} faz com um preço lido (atualizar o total, avisar o grupo) está coberto na F1 (extensão *a do UC-02: o preço de uma opção muda) e na F2 (extensão *b do UC-04: o preço sobe enquanto o grupo decide);
+  \item \textbf{o roteiro sugerido pela IA} (US-11, US-12): o conteúdo das sugestões não é determinístico, e a garantia
+  que importa, verificar cada sugestão antes de contar com ela \reg{SM.18}, é feita pelo organizador;
+  \item \textbf{a divisão e o registo de pagamentos} (US-20, US-21): o \projeto{} só regista quem pagou e não processa
+  dinheiro; preferimos cobrir os três casos de uso detalhados da Entrega~2;
+  \item \textbf{a versão para agências} (Release~3) e o que acontece fora do sistema, como o resumo lido na conversa do grupo ou a decisão tomada à volta de um só telemóvel (extensões 2a e 6a do UC-04), que a F2 deixa assinalados como não modelados.
+\end{itemize}
+
+
+
