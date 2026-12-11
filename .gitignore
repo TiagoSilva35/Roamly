@@ -11,3 +11,15 @@
 *.synctex.gz
 *.lof
 *.lot
+
+# dafny run / translate output
+DOCS/3rd_submission/dafny/obj/
+DOCS/3rd_submission/dafny/*.cs
+DOCS/3rd_submission/dafny/*.csproj
+DOCS/3rd_submission/dafny/*.dll
+DOCS/3rd_submission/dafny/*.pdb
+DOCS/3rd_submission/dafny/*.json
+DOCS/3rd_submission/dafny/*-py/
+DOCS/3rd_submission/dafny/DecisaoGrupo
+DOCS/3rd_submission/dafny/LimitesViagem
+DOCS/3rd_submission/dafny/TotalPorPessoa
