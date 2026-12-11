@@ -119,7 +119,7 @@
 // Dado que o Amigo B respondeu «depende do preço»                    | NÃO MODELADO: é contexto do UC-01 (9.c)
 // E a viagem não tem limite por pessoa                               | new Proposta(SemLimite)
 // E o organizador é lembrado de que não há limite com que comparar   | VerificarLimite(): semLimite && !aviso
-// E o organizador é avisado de que o total passou o limite de 300 €  | VerificarLimite(): aviso <==> PassaLimite(...)
+// E o organizador é avisado de que o total passou o limite de 300 €  | 4b: VerificarLimite(); *a: aviso de MudarPreco
 // Dado que as opções escolhidas têm um total de N € por pessoa       | totalPorPessoa == N (depois de AdicionarOpcao)
 // Quando o preço do voo sobe 19 € por pessoa                         | MudarPreco(I_VOO, preco + 1900)
 // Então o organizador vê o novo total de 313 € por pessoa            | MudarPreco: o total muda pela diferença
@@ -430,9 +430,10 @@ module TotalPorPessoa {
     }
 
     // -------------------------------------------------------------------------------------------------
-    // *a: «Quando o preço do voo sobe 19 € por pessoa / Então vê o novo total de 313 €»
+    // *a: «Quando o preço do voo sobe 19 € por pessoa / Então vê o novo total de 313 €
+    //      E o organizador é avisado de que o total passou o limite de 300 € por pessoa»
     // -------------------------------------------------------------------------------------------------
-    method MudarPreco(i: nat, novoPreco: Cents)
+    method MudarPreco(i: nat, novoPreco: Cents) returns (aviso: bool)
       requires Valid() && i < |opcoes|
       modifies this
       ensures Valid()
@@ -444,6 +445,8 @@ module TotalPorPessoa {
               == old(totalPorPessoa) + ValorNoTotal(opcoes[i])
       // Uma opção cortada não conta: mudar o seu preço não muda o total (conflito *a vs *b, ver cabeçalho 4).
       ensures old(opcoes)[i].cortada ==> totalPorPessoa == old(totalPorPessoa)
+      // *a: depois de atualizar o total, volta a compará-lo com o limite.
+      ensures aviso <==> PassaLimite(TotalPorPessoa(), limite)
     {
       var nova := opcoes[i].(preco := novoPreco, desatualizada := false);
       // Guardar o valor antigo antes de trocar: `old(...)` não pode ser usado em código executável.
@@ -451,6 +454,7 @@ module TotalPorPessoa {
       SomaComItemTrocado(opcoes, i, nova);
       opcoes := opcoes[i := nova];
       totalPorPessoa := totalPorPessoa - valorAntigo + ValorNoTotal(nova);
+      aviso := limite.ComLimite? && totalPorPessoa > limite.valor;
     }
 
     // -------------------------------------------------------------------------------------------------
@@ -706,12 +710,11 @@ module TotalPorPessoa {
     // E as opções escolhidas têm um total de 294 € por pessoa
     var p := TresOpcoes(ComLimite(LIMITE_300));
     // Quando o preço do voo sobe 19 € por pessoa
-    p.MudarPreco(I_VOO, VOO.preco + 1900);
+    var aviso := p.MudarPreco(I_VOO, VOO.preco + 1900);
     // Então o organizador vê o novo total de 313 € por pessoa
     assert p.totalPorPessoa == 31300;
     // E o organizador é avisado de que o total passou o limite de 300 € por pessoa
-    var aviso, semLimite := p.VerificarLimite();
-    assert aviso && !semLimite;
+    assert aviso;
   }
 
   // Negativo: subir o preço de uma opção cortada não muda o total.
@@ -721,7 +724,7 @@ module TotalPorPessoa {
     p.AdicionarOpcao(MINA);
     var ok := p.CortarOpcao(I_MINA);
     assert ok && p.totalPorPessoa == 29400;
-    p.MudarPreco(I_MINA, MINA.preco + 1000);
+    var _ := p.MudarPreco(I_MINA, MINA.preco + 1000);
     assert p.totalPorPessoa == 29400;
   }
 
@@ -792,11 +795,11 @@ module TotalPorPessoa {
     var p1 := TresOpcoes(ComLimite(LIMITE_300));
     p1.AdicionarOpcao(MINA);
     var ok1 := p1.CortarOpcao(I_MINA);
-    p1.MudarPreco(I_VOO, VOO.preco + 1900);
+    var _ := p1.MudarPreco(I_VOO, VOO.preco + 1900);
 
     var p2 := TresOpcoes(ComLimite(LIMITE_300));
     p2.AdicionarOpcao(MINA);
-    p2.MudarPreco(I_VOO, VOO.preco + 1900);
+    var _ := p2.MudarPreco(I_VOO, VOO.preco + 1900);
     var ok2 := p2.CortarOpcao(I_MINA);
 
     assert ok1 && ok2;
@@ -845,18 +848,17 @@ module TotalPorPessoa {
   {
     var p1 := TresOpcoes(ComLimite(LIMITE_300));
     p1.MarcarIlegivel(I_VOO);
-    p1.MudarPreco(I_VOO, VOO.preco + 1900);
+    var _ := p1.MudarPreco(I_VOO, VOO.preco + 1900);
     var s1 := p1.AssinalarDesatualizadas();
 
     var p2 := TresOpcoes(ComLimite(LIMITE_300));
-    p2.MudarPreco(I_VOO, VOO.preco + 1900);
+    var _ := p2.MudarPreco(I_VOO, VOO.preco + 1900);
     p2.MarcarIlegivel(I_VOO);
     var s2 := p2.AssinalarDesatualizadas();
 
     assert p1.totalPorPessoa == p2.totalPorPessoa == 31300;
     assert s1 == {} && s2 == {I_VOO};
   }
-
   // Confirma em execução que o total guardado é o recalculado de raiz (Valid (1)).
   method CenarioRecalcular()
   {
@@ -908,13 +910,11 @@ module TotalPorPessoa {
 //
 //   - Uma nova leitura do preço (MudarPreco) retira o sinal de desatualizada.
 //
-// (b) O que a funcionalidade deixa ambíguo
-//   - Se uma opção cortada com extras por confirmar deve continuar assinalada. Aqui não: não conta no total.
-//   - Se o preço de uma opção cortada deve ser atualizado quando sobe. Aqui é: fica guardado e entra no total ao
-//     repô-la.
-//   - *a diz que, depois de atualizar o total, o sistema «volta a compará-lo com o limite». Aqui isso é chamar
-//     VerificarLimite() depois de MudarPreco() (CenarioPrecoSobe); não há um método que faça as duas coisas.
-//
+// (b) O que a funcionalidade deixa ambíguo (decisões revistas e aceites pela equipa)
+//   - Se uma opção cortada com extras por confirmar deve continuar assinalada. Aqui não: o 2a fala do aviso no
+//     total, e uma opção cortada não conta no total. O sinal fica guardado e volta se a opção for reposta.
+//   - Se o preço de uma opção cortada deve ser atualizado quando sobe. Aqui é: a opção continua na proposta (*b),
+//     e repô-la com o preço antigo deixaria o total abaixo do real.
 // (c) O que o modelo deixa de fora, de propósito
 //   - Ler as ofertas nos sites e detetar que um deixou de poder ser lido: sistema externo.
 //   - 2b, transporte até ao aeroporto (US-29, Release 2). O glossário inclui-o no «Total por pessoa»; o total
