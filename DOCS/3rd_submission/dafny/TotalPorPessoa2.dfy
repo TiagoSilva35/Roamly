@@ -144,11 +144,10 @@
 //   assinalada (não é omitida) [US-06]                                 |   ExtrasPorConfirmar(), AssinalarExtrasPorConfirmar
 // 4, 4a, 4b: aviso de limite se e só se há limite e o total o passa     | PassaLimite; VerificarLimite (aviso, semLimite)
 //   [US-02, US-09]                                                     |
-// *a: mudar o preço ou os extras de uma opção muda o total             | MudarPreco, MudarExtras;
-//   exatamente pela diferença [US-09]                                  |   lema SomaComItemTrocado
+// *a: mudar o preço de uma opção muda o total exatamente pela          | MudarPreco; lema SomaComItemTrocado
+//   diferença [US-09]                                                  |
 // *b: cortar tira exatamente o seu valor; o item continua na proposta  | CortarOpcao, ReporOpcao (ok: bool);
-//   como cortado, com o motivo do corte; repor volta ao total          |   motivoCorte; CenarioCortarERepor
-//   anterior [US-10]                                                   |
+//   como cortado; repor volta ao total anterior [US-10]                |   CenarioCortarERepor
 // *c: uma oferta que deixa de poder ser lida mantém o último preço     | desatualizada; MarcarIlegivel,
 //   conhecido e fica assinalada como podendo estar desatualizada       |   Desatualizadas(),
 //   [US-08]                                                            |   AssinalarDesatualizadas
@@ -194,10 +193,9 @@ module TotalPorPessoa {
   // - extras: extras conhecidos por pessoa, p. ex. a bagagem de porão (US-06);
   // - extrasPorConfirmar: o site não revela o preço dos extras (2a); é um sinal, não um valor;
   // - cortada: o organizador cortou a opção (US-10). Cortar não apaga: a opção fica «riscada mas visível»;
-  // - motivoCorte: porque foi cortada, para o grupo ver o que saiu e porquê (US-10); "" se não há motivo;
   // - desatualizada: a oferta deixou de poder ser lida (*c); o preço guardado é o último conhecido.
   datatype Opcao = Opcao(nome: string, tipo: TipoOpcao, preco: Cents, extras: Cents,
-                         extrasPorConfirmar: bool, cortada: bool, motivoCorte: string, desatualizada: bool)
+                         extrasPorConfirmar: bool, cortada: bool, desatualizada: bool)
 
   // Limite por pessoa (glossário: «Orçamento»). Pode ainda não estar definido (4a, UC-01 1a).
   datatype Limite = SemLimite | ComLimite(valor: Cents)
@@ -456,26 +454,6 @@ module TotalPorPessoa {
     }
 
     // -------------------------------------------------------------------------------------------------
-    // *a e 2a: os extras de uma opção mudam, ou o preço dos extras por confirmar fica a saber-se.
-    // -------------------------------------------------------------------------------------------------
-    method MudarExtras(i: nat, novosExtras: Cents)
-      requires Valid() && i < |opcoes|
-      modifies this
-      ensures Valid()
-      // Só mudam os extras dessa opção, que deixam de estar por confirmar.
-      ensures opcoes == old(opcoes)[i := old(opcoes)[i].(extras := novosExtras, extrasPorConfirmar := false)]
-      // O total muda exatamente pela diferença.
-      ensures totalPorPessoa + ValorNoTotal(old(opcoes)[i])
-              == old(totalPorPessoa) + ValorNoTotal(opcoes[i])
-    {
-      var nova := opcoes[i].(extras := novosExtras, extrasPorConfirmar := false);
-      var valorAntigo := ValorNoTotal(opcoes[i]);
-      SomaComItemTrocado(opcoes, i, nova);
-      opcoes := opcoes[i := nova];
-      totalPorPessoa := totalPorPessoa - valorAntigo + ValorNoTotal(nova);
-    }
-
-    // -------------------------------------------------------------------------------------------------
     // *c: «Quando o site do fornecedor do voo deixa de poder ser lido
     //      Então o total continua a ser de 294 €, com o último preço conhecido do voo»
     // Detetar a falha é do sistema externo; aqui fica o que o Roamly faz depois de a detetar.
@@ -517,15 +495,15 @@ module TotalPorPessoa {
     //      E continua a ver a visita à mina de sal, marcada como cortada»
     // Cortar uma opção já cortada é uma regra que o utilizador pode quebrar: ok == false e nada muda.
     // -------------------------------------------------------------------------------------------------
-    method CortarOpcao(i: nat, motivo: string) returns (ok: bool)
+    method CortarOpcao(i: nat) returns (ok: bool)
       requires Valid() && i < |opcoes|
       modifies this
       ensures Valid()
       ensures ok <==> !old(opcoes)[i].cortada
       // A opção não sai da proposta (nada é apagado).
       ensures |opcoes| == |old(opcoes)|
-      // Se correu bem: a opção fica marcada como cortada, com o motivo, e o total desce exatamente o seu preço final.
-      ensures ok ==> opcoes == old(opcoes)[i := old(opcoes)[i].(cortada := true, motivoCorte := motivo)]
+      // Se correu bem: a opção fica marcada como cortada, e o total desce exatamente o seu preço final.
+      ensures ok ==> opcoes == old(opcoes)[i := old(opcoes)[i].(cortada := true)]
       ensures ok ==> totalPorPessoa + PrecoFinal(old(opcoes)[i]) == old(totalPorPessoa)
       // Se não: nada muda.
       ensures !ok ==> opcoes == old(opcoes) && totalPorPessoa == old(totalPorPessoa)
@@ -534,7 +512,7 @@ module TotalPorPessoa {
         ok := false;
         return;
       }
-      var nova := opcoes[i].(cortada := true, motivoCorte := motivo);
+      var nova := opcoes[i].(cortada := true);
       SomaComItemTrocado(opcoes, i, nova);
       opcoes := opcoes[i := nova];
       totalPorPessoa := totalPorPessoa - PrecoFinal(nova);
@@ -551,8 +529,7 @@ module TotalPorPessoa {
       ensures Valid()
       ensures ok <==> old(opcoes)[i].cortada
       ensures |opcoes| == |old(opcoes)|
-      // Repor também apaga o motivo do corte.
-      ensures ok ==> opcoes == old(opcoes)[i := old(opcoes)[i].(cortada := false, motivoCorte := "")]
+      ensures ok ==> opcoes == old(opcoes)[i := old(opcoes)[i].(cortada := false)]
       ensures ok ==> totalPorPessoa == old(totalPorPessoa) + PrecoFinal(old(opcoes)[i])
       ensures !ok ==> opcoes == old(opcoes) && totalPorPessoa == old(totalPorPessoa)
     {
@@ -560,7 +537,7 @@ module TotalPorPessoa {
         ok := false;
         return;
       }
-      var nova := opcoes[i].(cortada := false, motivoCorte := "");
+      var nova := opcoes[i].(cortada := false);
       SomaComItemTrocado(opcoes, i, nova);
       opcoes := opcoes[i := nova];
       totalPorPessoa := totalPorPessoa + PrecoFinal(nova);
@@ -578,13 +555,10 @@ module TotalPorPessoa {
 
   // Opções de exemplo. Pressuposto: o BDD só fixa os totais (294 €, 303 €, 313 €, 322 €), a bagagem (34 €) e a mina
   // (28 €); a divisão por opções é ilustrativa (ver 9.a). 174 € + 96 € + 24 € = 294 €; com a mina, 322 €.
-  const VOO: Opcao := Opcao("Voo Porto-Cracóvia", Voo, 14000, 3400, false, false, "", false)             // 140 € + bagagem 34 €
-  const ALOJAMENTO: Opcao := Opcao("Quarto privado, 4 noites", Alojamento, 9600, 0, false, false, "", false) // 24 €/noite x 4
-  const VISITA_GUIADA: Opcao := Opcao("Visita guiada ao centro", Atividade, 2400, 0, false, false, "", false)
-  const MINA: Opcao := Opcao("Visita à mina de sal", Atividade, 2800, 0, false, false, "", false)          // 28 € (UE12)
-
-  // O motivo do corte dado na entrevista (UE12).
-  const MOTIVO_MINA: string := "isto é para turistas"
+  const VOO: Opcao := Opcao("Voo Porto-Cracóvia", Voo, 14000, 3400, false, false, false)             // 140 € + bagagem 34 €
+  const ALOJAMENTO: Opcao := Opcao("Quarto privado, 4 noites", Alojamento, 9600, 0, false, false, false) // 24 €/noite x 4
+  const VISITA_GUIADA: Opcao := Opcao("Visita guiada ao centro", Atividade, 2400, 0, false, false, false)
+  const MINA: Opcao := Opcao("Visita à mina de sal", Atividade, 2800, 0, false, false, false)          // 28 € (UE12)
 
   // Índices das opções, pela ordem em que são guardadas nos cenários.
   const I_VOO: nat := 0
@@ -631,7 +605,7 @@ module TotalPorPessoa {
   method CenarioTotalIgualAoLimite()
   {
     var p := new Proposta(ComLimite(LIMITE_300));
-    p.AdicionarOpcao(Opcao("Pacote", Voo, 30000, 0, false, false, "", false));
+    p.AdicionarOpcao(Opcao("Pacote", Voo, 30000, 0, false, false, false));
     var aviso, semLimite := p.VerificarLimite();
     assert p.totalPorPessoa == 30000 && !aviso;
   }
@@ -680,7 +654,7 @@ module TotalPorPessoa {
   {
     var p := new Proposta(ComLimite(LIMITE_300));
     p.AdicionarOpcao(VOO.(extras := 0, extrasPorConfirmar := true));
-    var ok := p.CortarOpcao(I_VOO, "outro voo");
+    var ok := p.CortarOpcao(I_VOO);
     assert ok;
     var assinaladas := p.AssinalarExtrasPorConfirmar();
     assert assinaladas == {};
@@ -745,7 +719,7 @@ module TotalPorPessoa {
   {
     var p := TresOpcoes(ComLimite(LIMITE_300));
     p.AdicionarOpcao(MINA);
-    var ok := p.CortarOpcao(I_MINA, MOTIVO_MINA);
+    var ok := p.CortarOpcao(I_MINA);
     assert ok && p.totalPorPessoa == 29400;
     p.MudarPreco(I_MINA, MINA.preco + 1000);
     assert p.totalPorPessoa == 29400;
@@ -762,12 +736,11 @@ module TotalPorPessoa {
     p.AdicionarOpcao(MINA);
     assert p.totalPorPessoa == 32200;
     // Quando o organizador corta a visita à mina de sal
-    var ok := p.CortarOpcao(I_MINA, MOTIVO_MINA);
+    var ok := p.CortarOpcao(I_MINA);
     // Então o organizador vê o novo total de 294 € por pessoa
     assert ok && p.totalPorPessoa == 29400;
     // E o organizador continua a ver a visita à mina de sal, marcada como cortada
     assert |p.opcoes| == 4 && p.opcoes[I_MINA].nome == MINA.nome && p.opcoes[I_MINA].cortada;
-    assert p.opcoes[I_MINA].motivoCorte == MOTIVO_MINA;
   }
 
   // Negativo: cortar uma opção já cortada é recusado e não muda nada.
@@ -775,8 +748,8 @@ module TotalPorPessoa {
   {
     var p := TresOpcoes(ComLimite(LIMITE_300));
     p.AdicionarOpcao(MINA);
-    var ok := p.CortarOpcao(I_MINA, MOTIVO_MINA);
-    ok := p.CortarOpcao(I_MINA, MOTIVO_MINA);
+    var ok := p.CortarOpcao(I_MINA);
+    ok := p.CortarOpcao(I_MINA);
     assert !ok && p.totalPorPessoa == 29400;
   }
 
@@ -808,11 +781,9 @@ module TotalPorPessoa {
     var p := TresOpcoes(ComLimite(LIMITE_300));
     p.AdicionarOpcao(MINA);
     var antes := p.totalPorPessoa;
-    var opcoesAntes := p.opcoes;
-    var ok := p.CortarOpcao(I_MINA, MOTIVO_MINA);
+    var ok := p.CortarOpcao(I_MINA);
     ok := p.ReporOpcao(I_MINA);
     assert ok && p.totalPorPessoa == antes;
-    assert p.opcoes == opcoesAntes;
   }
 
   // Interação *a com *b, sem ordem fixa: cortar e depois mudar o preço, ou o contrário, dá o mesmo total.
@@ -820,30 +791,16 @@ module TotalPorPessoa {
   {
     var p1 := TresOpcoes(ComLimite(LIMITE_300));
     p1.AdicionarOpcao(MINA);
-    var ok1 := p1.CortarOpcao(I_MINA, MOTIVO_MINA);
+    var ok1 := p1.CortarOpcao(I_MINA);
     p1.MudarPreco(I_VOO, VOO.preco + 1900);
 
     var p2 := TresOpcoes(ComLimite(LIMITE_300));
     p2.AdicionarOpcao(MINA);
     p2.MudarPreco(I_VOO, VOO.preco + 1900);
-    var ok2 := p2.CortarOpcao(I_MINA, MOTIVO_MINA);
+    var ok2 := p2.CortarOpcao(I_MINA);
 
     assert ok1 && ok2;
     assert p1.totalPorPessoa == p2.totalPorPessoa == 31300;
-  }
-
-  // ---------- 2a / *a: extras ----------
-
-  // Os extras por confirmar passam a ser conhecidos: entram no total e deixam de estar assinalados.
-  // {:isolate_assertions}: o verificador prova cada assert em separado. Juntos, esgota o limite de 30 s.
-  method {:isolate_assertions} CenarioConfirmarExtras()
-  {
-    var p := new Proposta(ComLimite(LIMITE_300));
-    p.AdicionarOpcao(VOO.(extras := 0, extrasPorConfirmar := true));
-    p.MudarExtras(I_VOO, 3400);
-    assert p.totalPorPessoa == 17400;
-    var assinaladas := p.AssinalarExtrasPorConfirmar();
-    assert assinaladas == {};
   }
 
   // ---------- *c ----------
@@ -875,7 +832,7 @@ module TotalPorPessoa {
   {
     var p := TresOpcoes(ComLimite(LIMITE_300));
     p.MarcarIlegivel(I_VOO);
-    var ok := p.CortarOpcao(I_VOO, "outro voo");
+    var ok := p.CortarOpcao(I_VOO);
     var assinaladas := p.AssinalarDesatualizadas();
     assert ok && assinaladas == {};
     ok := p.ReporOpcao(I_VOO);
@@ -905,7 +862,7 @@ module TotalPorPessoa {
   {
     var p := TresOpcoes(ComLimite(LIMITE_300));
     p.AdicionarOpcao(MINA);
-    var ok := p.CortarOpcao(I_MINA, MOTIVO_MINA);
+    var ok := p.CortarOpcao(I_MINA);
     var t := p.RecalcularTotal();
     assert t == 29400;
   }
@@ -929,7 +886,6 @@ module TotalPorPessoa {
     CenarioCortarERepor();             print "ok  *b: cortar e repor volta ao total anterior\n";
     CenarioOrdemCorteEPreco();         print "ok  *a/*b: a ordem do corte e da subida não importa\n";
     CenarioRecalcular();               print "ok  passo 2: o total guardado é o recalculado\n";
-    CenarioConfirmarExtras();          print "ok  2a/*a: os extras por confirmar passam a ser conhecidos\n";
     CenarioSiteIlegivel();             print "ok  *c: o site do fornecedor deixa de poder ser lido\n";
     CenarioSitesLegiveis();            print "ok  negativo: sites legíveis, nada assinalado\n";
     CenarioDesatualizadaCortada();     print "ok  *c/*b: opção cortada não é assinalada\n";
@@ -950,12 +906,9 @@ module TotalPorPessoa {
 //   - Repor uma opção põe-na de volta a contar (cortada := false). O UC-02 só pede que o total volte ao anterior.
 //   - O limite é lido (vem do UC-01, F3); aqui é fixo para a proposta (const).
 //
-//   - O motivo do corte é texto livre e opcional; repor a opção apaga-o.
 //   - Uma nova leitura do preço (MudarPreco) retira o sinal de desatualizada.
 //
 // (b) O que a funcionalidade deixa ambíguo
-//   - Se mudar só os extras (MudarExtras) conta como nova leitura do site. Aqui não retira o sinal de
-//     desatualizada, porque o preço base não foi relido.
 //   - Se uma opção cortada com extras por confirmar deve continuar assinalada. Aqui não: não conta no total.
 //   - Se o preço de uma opção cortada deve ser atualizado quando sobe. Aqui é: fica guardado e entra no total ao
 //     repô-la.
