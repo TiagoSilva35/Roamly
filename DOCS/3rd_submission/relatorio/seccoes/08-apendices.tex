@@ -1,0 +1,110 @@
+\section{F3. Limites da viagem}\label{ap:rast-f3}
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{1.5cm}%
+>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+\caption{Rastreabilidade inversa de F3 (\texttt{LimitesViagem.dfy}).}\label{tab:rast-f3}\\
+\toprule
+\textbf{Cláusula Dafny} & \textbf{Tipo} & \textbf{Significado em linguagem natural} & \textbf{Requisito original} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Cláusula Dafny} & \textbf{Tipo} & \textbf{Significado em linguagem natural} & \textbf{Requisito original} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+%---------------------------------------------------------- invariante de classe
+\multicolumn{4}{@{}l}{\textit{Invariante de classe \texttt{Valid()}, exigido e garantido por todos os métodos}} \\*
+l.\,243: \lstinline`limitePorPessoa.Some? ==> LimiteValido(limitePorPessoa.value)` & Invariant &
+Se a viagem tem limite por pessoa, esse limite é maior que 0\,€. &
+US-02 crit.~1; UC-01, passos 1 e 2 (ver consistência). \\
+l.\,245: \lstinline`janela.Some? ==> JanelaValida(janela.value)` & Invariant &
+Se a viagem tem janela de datas, o início não é depois do fim. &
+US-28 crit.~1; UC-01, passos 3 e 4. \\
+l.\,248: \lstinline`assinaladas == ForaDasDatas()` & Invariant &
+As opções assinaladas como fora das datas são exatamente as que estão fora da janela atual: nem uma a mais, nem uma a
+menos. Sem janela, nenhuma está assinalada. &
+US-28 crit.~2; UC-01, *a e nota~4. \\
+%---------------------------------------------------------- lema
+\multicolumn{4}{@{}l}{\textit{Lema que exprime um requisito}} \\*
+l.\,254--255: \lstinline`forall i: nat :: i < |opcoes| && ComparacaoDe(i) != SemLimite ==> limitePorPessoa.Some?`,
+\lstinline`limitePorPessoa.None? ==> forall i: nat :: i < |opcoes| ==> ComparacaoDe(i) == SemLimite` & Ensures (lema) &
+Uma opção só aparece como dentro ou acima do limite se a viagem tiver limite; sem limite, nenhuma opção é comparada. &
+UC-01, garantia mínima e 1a; US-02 crit.~2. \\
+%---------------------------------------------------------- construtor
+\multicolumn{4}{@{}l}{\textit{Construtor (o Contexto do BDD)}} \\*
+l.\,264--265: \lstinline`ideia == ideiaGuardada && destino == None`,
+\lstinline`limitePorPessoa == None && janela == None && opcoes == [] && assinaladas == {}` & Ensures &
+A viagem começa a partir da ideia guardada, sem destino, sem limite, sem janela, sem opções e sem avisos. &
+UC-01, pré-condições (ideia guardada, US-01; «ainda não precisa de ter destino»). \\
+%---------------------------------------------------------- passos 1 e 2
+\multicolumn{4}{@{}l}{\textit{Indicar o limite por pessoa (passos 1 e 2)}} \\*
+l.\,283: \lstinline`ok <==> LimiteValido(valor)` & Ensures &
+O limite indicado é aceite se e só se for maior que 0\,€. &
+US-02 crit.~1; UC-01, passo 1 (ver consistência). \\
+l.\,285: \lstinline`ok ==> limitePorPessoa == Some(valor)` & Ensures &
+Se for aceite, a viagem passa a ter esse limite por pessoa. &
+US-02 crit.~1 («fica associado à viagem»); UC-01, passo 2. \\
+l.\,287: \lstinline`!ok ==> limitePorPessoa == old(limitePorPessoa)` & Ensures &
+Se for recusado, o limite que já havia fica como estava. &
+UC-01, garantia mínima. \\
+l.\,289--290: \lstinline`janela == old(janela) && opcoes == old(opcoes) && assinaladas == old(assinaladas)`,
+\lstinline`destino == old(destino)` & Ensures &
+Indicar o limite não muda a janela, as opções, as assinaladas nem o destino. &
+UC-01, garantia mínima e pré-condições. \\
+%---------------------------------------------------------- passos 3 e 4, 3a, *a
+\multicolumn{4}{@{}l}{\textit{Indicar a janela de datas (passos 3 e 4, 3a, *a)}} \\*
+l.\,308: \lstinline`ok <==> JanelaValida(Janela(inicio, fim))` & Ensures &
+A janela indicada é aceite se e só se o início não é depois do fim. &
+US-28 crit.~1; UC-01, passo 3. \\
+l.\,310: \lstinline`ok ==> janela == Some(Janela(inicio, fim))` & Ensures &
+Se for aceite, a viagem passa a ter essa janela, que pode ser um mês inteiro. &
+US-28 crit.~1; UC-01, passo 4 e 3a. \\
+l.\,312: \lstinline`ok ==> ficaramFora == ForaDasDatas() == assinaladas` & Ensures &
+Se for aceite, o organizador é avisado exatamente das opções que estão fora da nova janela, e são essas que ficam
+assinaladas. &
+US-28 crit.~2; UC-01, *a (ver consistência). \\
+l.\,314: \lstinline`!ok ==> janela == old(janela) && assinaladas == old(assinaladas) && ficaramFora == {}` & Ensures &
+Se for recusada, a janela e as assinaladas ficam como estavam e não há aviso. &
+UC-01, garantia mínima. \\
+l.\,316: \lstinline`opcoes == old(opcoes)` & Ensures &
+Mudar a janela não apaga nenhuma opção: as que ficam fora só passam a estar assinaladas. &
+UC-01, *a («volta a comparar as opções já juntas»). \\
+l.\,317--318: \lstinline`limitePorPessoa == old(limitePorPessoa)`, \lstinline`destino == old(destino)` & Ensures &
+Indicar a janela não muda o limite nem o destino. &
+UC-01, garantia mínima, 3a («sem destino fixo») e *a. \\
+%---------------------------------------------------------- juntar uma opção
+\multicolumn{4}{@{}l}{\textit{Juntar uma opção (1a e aviso da US-28)}} \\*
+l.\,341: \lstinline`opcoes == old(opcoes) + [o]` & Ensures &
+A opção é acrescentada à viagem e as que já lá estavam não mudam. &
+UC-01, nota~4 («Adicionar uma oferta por ligação»). \\
+l.\,343: \lstinline`lembreteSemLimite <==> limitePorPessoa.None?` & Ensures &
+O organizador é lembrado de que não há limite com que comparar se e só se a viagem não tem limite. &
+US-02 crit.~2; UC-01, 1a. \\
+l.\,345: \lstinline`ComparacaoDe(|opcoes| - 1) == CompararComLimite(o, limitePorPessoa)` & Ensures &
+A opção nova é comparada com o limite da viagem e só com esse; sem limite, não é comparada. &
+UC-01, garantia mínima, garantia de sucesso e 1a. \\
+l.\,347--348: \lstinline`foraDasDatas <==> (janela.Some? && ForaDaJanela(o, janela.value))`,
+\lstinline`assinaladas == old(assinaladas) + (if foraDasDatas then {|opcoes| - 1} else {})` & Ensures &
+A opção nova fica assinalada como fora das datas se e só se a viagem tem janela e alguma das datas da opção está fora
+dela; as outras assinaladas não mudam. &
+US-28 crit.~2; UC-01, nota~4. \\
+l.\,349: \lstinline`limitePorPessoa == old(limitePorPessoa) && janela == old(janela) && destino == old(destino)` & Ensures &
+Juntar uma opção não muda o limite, a janela nem o destino. &
+UC-01, garantia mínima. \\
+%---------------------------------------------------------- leitura e métodos auxiliares
+\multicolumn{4}{@{}l}{\textit{Leitura da comparação e cálculo das opções fora}} \\*
+l.\,230: \lstinline`requires i < |opcoes|` & Requires &
+Só se pergunta pela comparação de uma opção que existe na viagem. &
+Nenhum: garante só que a opção existe. \\
+l.\,367, 386: \lstinline`fora == set i: nat | i < |ops| && ForaDaJanela(ops[i], j)`,
+\lstinline`fora == ForaDaJanela(o, j)` & Ensures &
+O cálculo das opções fora da janela (e de cada opção) dá o mesmo que a regra especificada. &
+O mesmo que as linhas 312 e 347; serve a implementação. \\
+l.\,372, 374, 390, 392: \lstinline`0 <= i <= |ops|`, \lstinline`fora == set k: nat | k < i && ForaDaJanela(ops[k], j)`,
+\lstinline`0 <= k <= |o.datas|`, \lstinline`forall t :: 0 <= t < k ==> DiaDentro(o.datas[t], j)` & Invariant (ciclo) &
+A cada passo dos ciclos, \texttt{fora} são as opções fora entre as já vistas, e as datas já vistas estão todas dentro. &
+Nenhum: só serve para provar as duas linhas anteriores. \\
+\end{longtable}
+}

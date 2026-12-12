@@ -52,4 +52,43 @@ decidir no café, reservar no site de cada fornecedor), a passagem do tempo («d
 quem falta, o prazo para decidir (US-17, da Release~2), refazer a pesquisa com outras datas (UC-01) e o aviso de que o
 total passa o limite por pessoa (F1).
 \subsection{F3. Limites da viagem}\label{sec:rast-f3}
-\porfazer{J3, José}{Tabela de F3, lida a partir de \texttt{LimitesViagem.dfy}.}
+A Tabela~\ref{tab:rast-f3}, no Apêndice~\ref{ap:rast-f3}, traduz as 36 cláusulas de \texttt{LimitesViagem.dfy} e as três
+condições do invariante de classe. Para cada uma dá o significado em linguagem natural e o requisito da Entrega~2 de
+onde vem, ou seja, a história de utilizador, com o critério de aceitação (crit.~$n$), e o passo ou extensão do UC-01. As cláusulas que não vêm de nenhuma história são associadas à parte do
+UC-01 que as exige (pré-condição, garantia mínima ou nota). As duas histórias do UC-01, a US-02 e a US-28, têm cláusulas
+para os dois critérios de aceitação.
+
+\paragraph{Funções e predicados.} Não entram na tabela porque não impõem nada, apenas definem os termos que as cláusulas
+usam. Alguns, porém, traduzem diretamente um requisito. Um limite só é válido se for maior que 0\,€ (US-02) e uma janela
+só é válida se o início não for depois do fim (US-28). Uma opção está fora da janela se alguma das suas datas estiver
+fora, e os dias do início e do fim contam como dentro (US-28 crit.~2). Sem limite, a comparação dá sempre «sem limite»,
+o que é a garantia mínima do UC-01. Sem janela, nenhuma opção está fora.
+
+\paragraph{Verificação de consistência.} A maioria das cláusulas diz o mesmo que o requisito de onde vem. Em cinco
+pontos, porém, a especificação formal decide o que a Entrega~2 deixa em aberto.
+\begin{enumerate}
+  \item \textbf{Um limite de 0\,€ não é um limite.} A US-02 e o UC-01 só dão o exemplo de 300\,€ e não dizem o que
+  acontece com um valor nulo. O modelo recusa-o e mantém o limite anterior.
+  \item \textbf{Quando uma opção está fora da janela.} A US-28 e o *a falam de opções «fora das datas possíveis» sem
+  dizer o que acontece a uma opção com várias datas (ida, volta, noites). O modelo considera-a fora se alguma das datas
+  estiver fora, e conta os extremos como dentro, o que bate certo com o cenário do *a (o voo de 13 de março fica dentro
+  da janela de 13 a 17). Os comentários do ficheiro atribuem esta regra à extensão 3a, mas no UC-01 a 3a é a do «mês
+  inteiro». A regra vem da US-28 crit.~2 e do *a.
+  \item \textbf{O aviso de *a.} O UC-01 diz que o sistema avisa «das que ficaram fora». O modelo avisa de todas as
+  opções fora da nova janela, incluindo as que já estavam fora antes.
+  \item \textbf{O limite não pode ser retirado.} A extensão 1a deixa avançar sem limite, mas nada na Entrega~2 diz se um
+  limite já indicado pode ser apagado. O modelo não tem nenhum método que o retire.
+  \item \textbf{Juntar opções é de outro caso de uso.} O método \texttt{JuntarOpcao} está na F3 porque o lembrete da 1a e o
+  aviso da US-28 acontecem quando se junta uma opção, mas a nota~4 do UC-01 diz que juntar uma opção pertence a
+  «Adicionar uma oferta por ligação».
+\end{enumerate}
+Os quatro primeiros pontos são lacunas da Entrega~2 que a especificação formal tornou visíveis. A resposta veio da
+equipa e está na Secção~\ref{sec:spec-f3}, os pontos 3 e 4 nas «Decisões de especificação» e os pontos 1 e 2 na
+descrição dos contratos e dos predicados.
+
+\paragraph{Requisitos sem cláusula.} Ficam de fora, de propósito, os requisitos que não dependem do estado do sistema ou
+que pertencem a outra funcionalidade. São eles o que acontece fora do Roamly (o grupo dar as suas condições na conversa,
+que é o gatilho, e a mudança de datas que dispara o *a), a leitura da oferta a partir da ligação (US-04), a escolha do
+destino, «o que não se dispensa» (nota~3 do UC-01) e o aviso de que o total passa o limite por pessoa (UC-02, 4b), que
+é da F1. Da garantia de sucesso, a F3 cobre a comparação de cada opção com o limite e com a janela, e a comparação do
+total com o limite fica também para a F1.
