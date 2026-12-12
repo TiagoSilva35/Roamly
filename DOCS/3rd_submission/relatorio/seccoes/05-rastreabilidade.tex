@@ -6,9 +6,11 @@ o requisito que codifica e de onde vem (passo ou extensão do caso de uso, hist�
 quem \textbf{não} escreveu os contratos, a partir só do código Dafny, e depois comparada com o caso de uso: uma cláusula que
 não se consegue traduzir num requisito, ou um requisito sem cláusula, é assinalado.
 
-\porfazer{J2, J3, G2}{Uma tabela por funcionalidade, com colunas: \textit{Cláusula} (nome e linha no \texttt{.dfy}) $|$
-\textit{O que diz, em português} $|$ \textit{Requisito} (UC, passo/extensão, US, garantia). No fim de cada tabela, uma
-frase com o que não ficou coberto (requisitos sem cláusula) e porquê.}
+\paragraph{Uso de IA nas tabelas.} As tabelas F1, F2 e F3 presentes no Apendice~\ref{sec:apendices} foram geradas com IA, a partir do código Dafny, dos casos de
+uso, das histórias e dos cenários BDD da Entrega~2. O código de cada cláusula e o número da linha foram depois
+confirmados, um a um, contra os ficheiros \texttt{.dfy}. O significado e o requisito atribuídos a cada cláusula foram
+revistos pela equipa contra o caso de uso e as histórias, e os pontos de consistência de cada funcionalidade resultam
+dessa revisão.
 
 \subsection{F1. Total por pessoa}\label{sec:rast-f1}
 A Tabela~\ref{tab:rast-f1}, no Apêndice~\ref{ap:rast-f1}, reúne as 56 cláusulas de \texttt{TotalPorPessoa.dfy}, a que se
