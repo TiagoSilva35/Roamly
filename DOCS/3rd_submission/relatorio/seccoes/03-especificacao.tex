@@ -1,14 +1,19 @@
 %==========================================================
 \section{Especificação em Dafny}\label{sec:especificacao}
 
-\porfazer{J1, José}{Parágrafo de abertura: o que é \textit{design by contract} e como o usamos (tipos e predicados que dão
-nome às regras do domínio; pré-condições = o que o chamador tem de garantir; pós-condições = o que o método promete;
-invariantes de classe e de ciclo). Valores em cêntimos (\texttt{nat}), para evitar arredondamentos com \texttt{real}.
-Usar os mesmos nomes do glossário da Entrega~2 (Viagem, Proposta, Opção, Extra, Membro, Organizador\ldots).}
-
+Especificamos cada funcionalidade por \textit{design by contract}. Cada operação diz o que exige de quem a chama e o que
+promete em troca, e o verificador do Dafny prova que a implementação cumpre o prometido. Usamos quatro elementos. Os
+\textbf{tipos e predicados} dão nome às regras do domínio, como \texttt{Faltam()} na F2 ou \texttt{ForaDaJanela} na F3,
+para que os contratos se leiam nas palavras do caso de uso. As \textbf{pré-condições} (\texttt{requires}) são o que tem de
+ser verdade antes de o método ser chamado, e é quem o chama que tem de o garantir. As \textbf{pós-condições}
+(\texttt{ensures}) são o que o método promete no fim, incluindo o que não muda. Os \textbf{invariantes} são as regras que
+valem sempre. O invariante de classe (\texttt{Valid()}) é preservado por todos os métodos, e os invariantes de ciclo são
+aquilo de que o verificador precisa para provar os ciclos. Seguimos também três convenções. Os valores em dinheiro são em
+cêntimos (\texttt{nat}), para evitar os arredondamentos de \texttt{real} e porque nenhum preço é negativo. As datas são
+dias (\texttt{nat}) contados a partir de 28 de fevereiro, para que o dia~$N$ seja «$N$ de março» nos exemplos dos
+cenários. Os nomes são os do glossário da Entrega~2 (Viagem, Proposta, Opção, Preço, Membro, Organizador\ldots).\\
 Em cada subsecção mostramos só os contratos: assinaturas, \texttt{requires}, \texttt{ensures}, \texttt{invariant} e os
-predicados que lhes dão nome. A implementação está na Secção~\ref{sec:implementacao}.
-
+predicados que lhes dão nome. A implementação está na Secção~\ref{sec:implementacao}.\\
 Cada ficheiro foi gerado com IA a partir de \emph{todos} os cenários BDD do caso de uso da Entrega~2, seguindo os passos
 do tutorial da disciplina «\textit{From BDD to Dafny}» (Secção~\ref{sec:reflexao}), e os contratos foram depois revistos
 à mão contra o caso de uso. Por isso, todos têm a mesma forma: um cabeçalho com o texto dos cenários BDD, uma tabela
