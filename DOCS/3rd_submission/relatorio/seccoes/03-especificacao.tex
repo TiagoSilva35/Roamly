@@ -24,12 +24,121 @@ cenário negativo por cada positivo; e, no fim, os pressupostos, as decisões da
 %----------------------------------------------------------
 \subsection{F1. Total por pessoa (UC-02)}\label{sec:spec-f1}
 
-\porfazer{G1, Gonçalo}{Contratos em \texttt{dafny/TotalPorPessoa.dfy}. Pelo menos: (i) o total é a soma do preço e dos
-extras conhecidos de todas as opções escolhidas e não cortadas; (ii) uma opção com extras por confirmar conta no total e
-fica assinalada, nunca é omitida (2a); (iii) o aviso de limite é dado se e só se há limite e o total o passa (4, 4a, 4b);
-(iv) cortar um item tira exatamente o seu valor e o item continua na proposta como cortado; repor volta ao total anterior
-(*b); (v) mudar o preço de uma opção só muda o total pela diferença (*a). Mostrar os contratos com
-\texttt{\textbackslash lstinputlisting[linerange=...]\{../dafny/TotalPorPessoa.dfy\}} ou com um excerto em \texttt{lstlisting}.}
+O organizador quer saber quanto custa de facto a viagem a cada pessoa e se cabe no limite, sem refazer as contas à mão
+\reg{UE06}. O total muda ao longo do caso de uso: um preço sobe (*a), um item é cortado ou reposto (*b), um site deixa de
+poder ser lido (*c). A especificação muda, por isso, em torno de uma regra: \textbf{o total que a proposta mostra é sempre
+a soma das opções que contam}, e cada operação diz exatamente quanto o faz mudar.
+
+\paragraph{Tipos e estado.} Os nomes seguem o glossário da Entrega~2. Uma \texttt{Opcao} tem nome, tipo (voo,
+alojamento ou atividade), preço base e extras conhecidos por pessoa, em cêntimos (p.\,ex., a bagagem de porão), e três
+sinais: \texttt{extrasPorConfirmar} (o site não revela o preço dos extras, 2a), \texttt{cortada} (*b) e
+\texttt{desatualizada} (o site deixou de poder ser lido, *c). Um \texttt{Limite} é \texttt{SemLimite} ou
+\texttt{ComLimite(valor)}, porque o limite pode ainda não estar definido (4a). A classe \texttt{Proposta} guarda as opções
+escolhidas pela ordem em que foram juntadas, incluindo as cortadas, que nunca são apagadas; o limite da viagem, como
+constante, porque vem do UC-01 e aqui só é lido; e o total por pessoa que a proposta mostra (passo~5).
+
+{\sloppy\paragraph{Predicados do domínio.} Dão nome às regras e são usados tanto nos contratos como na implementação e
+nos cenários. \texttt{PrecoFinal(o)} é o preço base mais os extras conhecidos; \texttt{ValorNoTotal(o)} é o preço final,
+ou zero se a opção foi cortada, e não depende de os extras estarem por confirmar; \texttt{Soma} soma o valor de todas as
+opções. Juntos dizem que o total é a soma do preço e dos extras das opções não cortadas e que uma opção com extras por
+confirmar conta (passo~2, 2a). \texttt{PassaLimite(total, limite)} é verdade se e só se há limite e o total é maior do
+que ele (4, 4a, 4b). \texttt{ExtrasPorConfirmar()} e \texttt{Desatualizadas()} são os conjuntos das
+opções que contam para o total e têm esse sinal (2a, *c).\par}
+
+\paragraph{Invariante de classe.} \texttt{Valid()} (Listagem~\ref{lst:f1-valid}) é pré e pós-condição de todos os métodos
+e é estabelecido pelo construtor. A primeira condição diz que o total guardado é sempre a soma das opções,
+por isso não pode ficar desatualizado (*a) nem deixar de fora um custo conhecido (garantia mínima). É ela que obriga cada
+método que muda uma opção a atualizar o total.
+
+\begin{lstlisting}[caption={F1: invariante de classe},label={lst:f1-valid}]
+ghost predicate Valid() reads this
+{
+  totalPorPessoa == Soma(opcoes)   // o total mostrado é a soma das opções
+  && LimiteValido(limite)          // o limite, quando existe, é positivo
+}
+\end{lstlisting}
+
+{\sloppy\paragraph{Contratos dos métodos.} A Tabela~\ref{tab:f1-metodos} resume cada método; a
+Listagem~\ref{lst:f1-contratos} mostra os dois contratos centrais. Todos exigem e garantem \texttt{Valid()}. As alterações
+de preço e de corte dizem quanto o total muda escrevendo somas dos dois lados, para não haver subtração de naturais.
+Cortar o que já está cortado e repor o que não está são regras que o utilizador pode quebrar, por isso não são
+\texttt{requires}: o método devolve \texttt{ok} e, se \texttt{ok} é falso, nada muda. Já a posição de uma opção é
+controlada por quem chama, por isso \texttt{i < |opcoes|} é pré-condição.\par}
+
+\begin{table}[H]
+\centering\small
+\caption{F1: métodos, o que exigem e o que garantem}\label{tab:f1-metodos}
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily\footnotesize\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{1.4cm}L@{}}
+\toprule
+\normalfont\textbf{Método} & \textbf{UC-02} & \textbf{Contrato (resumo)} \\
+\midrule
+AdicionarOpcao(o) & 1, 2, 2a & Junta a opção no fim; o total sobe exatamente o seu valor, mesmo com extras por confirmar. \\
+ConsultarTotal() & 2, 3 & Devolve o total; nenhuma opção que conta fica fora dele. \\
+RecalcularTotal() & 2 & Calcula o total de raiz e dá o mesmo que o total guardado. \\
+VerificarLimite() & 4, 4a, 4b & Avisa sse há limite e o total o passa; lembra que não há limite sse não há limite; sem
+  limite nunca há aviso. \\
+AssinalarExtras-\newline{}PorConfirmar() & 2a & Devolve exatamente as opções que contam e têm extras por confirmar. \\
+MudarPreco(i, novoPreco) & *a & Só muda o preço dessa opção, que deixa de estar desatualizada. O total muda exatamente
+  pela diferença; numa opção cortada, não muda. Volta a comparar o total com o limite. \\
+MarcarIlegivel(i) & *c & Só assinala a opção como desatualizada; o preço e o total ficam com o último valor conhecido. \\
+AssinalarDesatua-\newline{}lizadas() & *c & Devolve exatamente as opções que contam e estão desatualizadas. \\
+CortarOpcao(i) & *b & \texttt{ok} sse a opção não estava cortada. Se \texttt{ok}, fica marcada como cortada, continua na
+  proposta e o total desce exatamente o seu preço final; senão, nada muda. \\
+ReporOpcao(i) & *b & \texttt{ok} sse a opção estava cortada. Se \texttt{ok}, deixa de estar cortada e o total sobe
+  exatamente o seu preço final; senão, nada muda. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{lstlisting}[caption={F1: contratos de \texttt{MudarPreco} e \texttt{CortarOpcao} (excerto condensado)},label={lst:f1-contratos}]
+// *a: o preço de uma opção muda; o total muda exatamente pela diferença.
+method MudarPreco(i: nat, novoPreco: Cents) returns (aviso: bool)
+  requires Valid() && i < |opcoes|
+  modifies this
+  ensures Valid()
+  ensures opcoes == old(opcoes)[i := old(opcoes)[i].(preco := novoPreco, desatualizada := false)]
+  ensures totalPorPessoa + ValorNoTotal(old(opcoes)[i])
+          == old(totalPorPessoa) + ValorNoTotal(opcoes[i])
+  ensures old(opcoes)[i].cortada ==> totalPorPessoa == old(totalPorPessoa)
+  ensures aviso <==> PassaLimite(TotalPorPessoa(), limite)    // volta a comparar com o limite
+
+// *b: cortar tira exatamente o valor da opção, que continua na proposta.
+method CortarOpcao(i: nat) returns (ok: bool)
+  requires Valid() && i < |opcoes|
+  modifies this
+  ensures Valid()
+  ensures ok <==> !old(opcoes)[i].cortada
+  ensures |opcoes| == |old(opcoes)|                            // nada é apagado
+  ensures ok ==> opcoes == old(opcoes)[i := old(opcoes)[i].(cortada := true)]
+  ensures ok ==> totalPorPessoa + PrecoFinal(old(opcoes)[i]) == old(totalPorPessoa)
+  ensures !ok ==> opcoes == old(opcoes) && totalPorPessoa == old(totalPorPessoa)
+\end{lstlisting}
+
+{\sloppy\paragraph{Lemas.} Como \texttt{Soma} é recursiva, três lemas provados por indução dizem como ela muda:
+\texttt{SomaAcrescentar} (juntar uma opção no fim soma o seu valor), \texttt{SomaComItemTrocado} (trocar uma opção muda
+a soma exatamente pela diferença, *a e *b) e \texttt{ValorNaSoma} (o valor de cada opção está contido na soma, a
+garantia mínima «nenhum custo conhecido fica fora do total»).\par}
+
+\paragraph{Interação entre cenários.} Todos os cenários partilham a mesma \texttt{Proposta} e preservam
+\texttt{Valid()}. As extensões *a e *b podem acontecer em qualquer passo: \texttt{CenarioOrdemCorteEPreco} executa um corte
+e uma subida nas duas ordens e verifica que dão o mesmo total. Mudar o preço de uma opção cortada guarda o preço novo mas
+não muda o total; ao repô-la, a opção entra com o preço novo. Uma nova leitura do preço (*a) retira o sinal de
+desatualizada (*c): a ordem importa para o sinal, mas não para o total (\texttt{CenarioOrdemLeituraEPreco}). Uma opção
+cortada não é assinalada como desatualizada nem com extras por confirmar, porque não conta; o sinal fica guardado e
+volta se a opção for reposta.
+
+\paragraph{Decisões de especificação.} Os pontos que o UC-02 e os cenários deixavam em aberto foram decididos pela
+equipa:
+\begin{itemize}[noitemsep]
+  \item Passar o limite é ser maior do que ele: um total igual ao limite cabe.
+  \item O preço de uma opção cortada continua a ser atualizado; ao repô-la, o total só volta ao anterior se o preço não
+  mudou entretanto.
+  \item Uma opção cortada não é assinalada, nem com extras por confirmar nem como desatualizada.
+  \item Uma nova leitura do preço retira o sinal de desatualizada.
+  \item Cortar o que já está cortado e repor o que não está são recusados, sem mudar nada.
+  \item Os valores das opções são por pessoa: o total é a soma direta, sem dividir pelo grupo.
+\end{itemize}
+
 
 %----------------------------------------------------------
 \subsection{F2. Decisão do grupo (UC-04)}\label{sec:spec-f2}

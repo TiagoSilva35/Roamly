@@ -1,7 +1,7 @@
 %==========================================================
 \section{Rastreabilidade inversa}\label{sec:rastreabilidade}
 
-Para cada cláusula formal (\texttt{requires}, \texttt{ensures}, \texttt{invariant}, predicado), dizemos em linguagem natural
+Para cada cláusula formal (\texttt{requires}, \texttt{ensures}, \texttt{invariant}), dizemos em linguagem natural
 o requisito que codifica e de onde vem (passo ou extensão do caso de uso, história, garantia). Cada tabela foi escrita por
 quem \textbf{não} escreveu os contratos, a partir só do código Dafny, e depois comparada com o caso de uso: uma cláusula que
 não se consegue traduzir num requisito, ou um requisito sem cláusula, é assinalado.
@@ -40,17 +40,20 @@ pontos, porém, a especificação formal decide o que a Entrega~2 deixa em abert
   de corresponder à proposta atual. Nem a US-18 nem o UC-04 tratam este caso.
   \item \textbf{Opiniões antigas.} A garantia mínima diz que as opiniões dadas ficam guardadas, mas quando o membro
   responde à versão nova as anteriores são substituídas. As datas mantêm-se.
-  \item \textbf{Total sem transporte.} O total desta funcionalidade não inclui o transporte até ao aeroporto, que é
-  calculado na F1.
+  \item \textbf{Total sem transporte.} O total desta funcionalidade não inclui o transporte até ao aeroporto que o
+  glossário refere; esse custo é da US-29, da Release~2, e também fica fora da F1.
 \end{enumerate}
-Os quatro primeiros pontos são lacunas da Entrega~2 que a especificação formal tornou visíveis mas não resolveu: a
-resposta veio da equipa e está nas «Decisões de especificação» da Secção~\ref{sec:spec-f2}.
+Os quatro primeiros pontos são lacunas da Entrega~2 que a especificação formal tornou visíveis mas não resolveu. A
+resposta veio da equipa e está na Secção~\ref{sec:spec-f2}: o ponto~1 na descrição dos predicados e os pontos 2 a 4
+nas «Decisões de especificação».
 
 \paragraph{Requisitos sem cláusula.} Ficam de fora, de propósito, os requisitos que não dependem do estado do sistema
 ou que pertencem a outra funcionalidade: o que acontece fora do Roamly (partilhar a ligação na conversa do grupo,
 decidir no café, reservar no site de cada fornecedor), a passagem do tempo («dois dias sem resposta»), insistir com
 quem falta, o prazo para decidir (US-17, da Release~2), refazer a pesquisa com outras datas (UC-01) e o aviso de que o
 total passa o limite por pessoa (F1).
+
+
 \subsection{F3. Limites da viagem}\label{sec:rast-f3}
 A Tabela~\ref{tab:rast-f3}, no Apêndice~\ref{ap:rast-f3}, traduz as 36 cláusulas de \texttt{LimitesViagem.dfy} e as três
 condições do invariante de classe. Para cada uma dá o significado em linguagem natural e o requisito da Entrega~2 de
