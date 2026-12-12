@@ -14,7 +14,42 @@ frase com o que não ficou coberto (requisitos sem cláusula) e porquê.}
 \porfazer{J2, José}{Tabela de F1, lida a partir de \texttt{TotalPorPessoa.dfy}.}
 
 \subsection{F2. Decisão do grupo}\label{sec:rast-f2}
-\porfazer{G2, Gonçalo}{Tabela de F2, lida a partir de \texttt{DecisaoGrupo.dfy}.}
+A Tabela~\ref{tab:rast-f2}, no Apêndice~\ref{ap:rast-f2}, traduz as 43 cláusulas de \texttt{DecisaoGrupo.dfy}. Cada
+cláusula foi traduzida a partir do código, sem consultar os requisitos, e só depois associada ao requisito da
+Entrega~2 de onde vem: a história de utilizador, com o critério de aceitação (crit.~$n$), e o passo ou extensão do
+UC-04. As cláusulas que não vêm de nenhuma história são associadas à parte do UC-04 que as exige (pré-condição ou
+garantia mínima). Todas as histórias do UC-04 da Release~1 têm pelo menos uma cláusula; só a US-17, da Release~2, não
+tem nenhuma.
 
+\paragraph{Funções e predicados.} Não entram na tabela porque não impõem nada: definem os termos que as cláusulas
+usam. Alguns, porém, traduzem diretamente um requisito: o total por pessoa soma apenas os itens não cortados (US-10,
+US-14 crit.~1); um membro só conta como tendo respondido quando indicou as datas e deu opinião sobre todos os itens, e
+a lista de quem falta é calculada a partir disso (US-31 crit.~1); um item está em divergência quando algum membro não
+o aceita (US-16 crit.~2).
+
+\paragraph{Verificação de consistência.} A maioria das cláusulas diz o mesmo que o requisito de onde vem. Em seis
+pontos, porém, a especificação formal decide o que a Entrega~2 deixa em aberto:
+\begin{enumerate}
+  \item \textbf{O organizador não responde.} As US-15 e US-16 falam de «membro do grupo» sem dizer se o organizador
+  também indica datas e opiniões. O modelo assume que não.
+  \item \textbf{Só conta a resposta completa.} Um membro só deixa de estar em falta quando indicou as datas e deu
+  opinião sobre todos os itens. A US-31 e o passo~5 não dizem o que acontece a uma resposta parcial.
+  \item \textbf{Uma alteração afeta a proposta inteira.} Mudar um só item obriga todos a responder de novo. A US-14 e
+  o *a só dizem que quem abre a proposta vê a versão atualizada.
+  \item \textbf{Decisão desatualizada.} Se um preço sobe depois de registada a decisão, esta fica guardada mas deixa
+  de corresponder à proposta atual. Nem a US-18 nem o UC-04 tratam este caso.
+  \item \textbf{Opiniões antigas.} A garantia mínima diz que as opiniões dadas ficam guardadas, mas quando o membro
+  responde à versão nova as anteriores são substituídas. As datas mantêm-se.
+  \item \textbf{Total sem transporte.} O total desta funcionalidade não inclui o transporte até ao aeroporto, que é
+  calculado na F1.
+\end{enumerate}
+Os quatro primeiros pontos são lacunas da Entrega~2 que a especificação formal tornou visíveis mas não resolveu: a
+resposta veio da equipa e está nas «Decisões de especificação» da Secção~\ref{sec:spec-f2}.
+
+\paragraph{Requisitos sem cláusula.} Ficam de fora, de propósito, os requisitos que não dependem do estado do sistema
+ou que pertencem a outra funcionalidade: o que acontece fora do Roamly (partilhar a ligação na conversa do grupo,
+decidir no café, reservar no site de cada fornecedor), a passagem do tempo («dois dias sem resposta»), insistir com
+quem falta, o prazo para decidir (US-17, da Release~2), refazer a pesquisa com outras datas (UC-01) e o aviso de que o
+total passa o limite por pessoa (F1).
 \subsection{F3. Limites da viagem}\label{sec:rast-f3}
 \porfazer{J3, José}{Tabela de F3, lida a partir de \texttt{LimitesViagem.dfy}.}
