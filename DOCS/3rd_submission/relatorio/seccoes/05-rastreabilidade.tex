@@ -11,26 +11,71 @@ não se consegue traduzir num requisito, ou um requisito sem cláusula, é assin
 frase com o que não ficou coberto (requisitos sem cláusula) e porquê.}
 
 \subsection{F1. Total por pessoa}\label{sec:rast-f1}
-\porfazer{J2, José}{Tabela de F1, lida a partir de \texttt{TotalPorPessoa.dfy}.}
+A Tabela~\ref{tab:rast-f1}, no Apêndice~\ref{ap:rast-f1}, reúne as 56 cláusulas de \texttt{TotalPorPessoa.dfy}, a que se
+juntam as duas condições do invariante de classe. Junto de cada cláusula está o que ela garante, dito em português, e o
+requisito da Entrega~2 que lhe dá origem, identificado pela história e pelo critério de aceitação (crit.~$n$) e pelo
+passo ou extensão do UC-02. Quando nenhuma história a justifica, a cláusula aponta para a pré-condição ou para a
+garantia mínima do caso de uso. Das histórias do UC-02 previstas para a Release~1 (US-09, US-06, US-10, US-02 e o
+critério~2 da US-08), nenhuma fica sem cláusula. A exceção é a US-29, que é da Release~2.
+
+\paragraph{Funções e predicados.} As funções e os predicados limitam-se a dar nome aos conceitos usados nos contratos,
+sem exigirem nada por si, e por isso ficam fora da tabela. Mesmo assim, alguns são a tradução direta de um requisito.
+\texttt{PrecoFinal} soma ao preço base os extras conhecidos (US-06 crit.~1). \texttt{ValorNoTotal} faz valer 0 uma opção
+cortada, sem a tirar da proposta, e conta normalmente uma opção com extras por confirmar (US-10 crit.~1, 2a).
+\texttt{Soma} dá o total por pessoa (US-09) e \texttt{PassaLimite} só é verdadeiro quando existe limite e o total o
+ultrapassa (4b). \texttt{ExtrasPorConfirmar} e \texttt{Desatualizadas} só assinalam opções que contam para o total.
+
+\paragraph{Verificação de consistência.} Lidas ao lado do UC-02 e das histórias, quase todas as cláusulas dizem
+exatamente o que o requisito pede. Há seis sítios onde a Entrega~2 ficava em silêncio e o modelo teve de escolher.
+\begin{enumerate}
+  \item \textbf{Um total igual ao limite cabe.} A US-09 e a extensão 4b só dão o exemplo de 303\,€ num limite de
+  300\,€. O modelo só avisa quando o total é maior do que o limite.
+  \item \textbf{Uma opção cortada não é assinalada.} O UC-02 não diz se uma opção cortada com extras por confirmar, ou
+  que deixou de poder ser lida, continua assinalada. O modelo não a assinala, porque já não conta no total, mas guarda
+  o sinal, que volta se a opção for reposta.
+  \item \textbf{Repor nem sempre volta ao total anterior.} A US-10 crit.~2 e o *b dizem que, ao repor um item, «o total
+  volta ao valor anterior». O modelo atualiza o preço de uma opção cortada quando ele muda, sem mudar o total, e ao
+  repô-la soma o preço novo. Se o preço mudou entretanto, o total não volta exatamente ao valor anterior.
+  \item \textbf{Cortar duas vezes e repor o que não está cortado.} A Entrega~2 não trata estes casos. O modelo
+  recusa-os e não muda nada.
+  \item \textbf{Quando deixa de estar desatualizada.} O *c diz quando uma opção passa a estar assinalada como
+  desatualizada, mas não quando deixa de estar. O modelo retira o sinal sempre que o preço volta a ser lido, mesmo que
+  seja igual.
+  \item \textbf{O limite é fixo na proposta.} O limite vem do UC-01 e pode ainda não estar definido (4a). No modelo é uma
+  constante da proposta, por isso um limite indicado depois não chega a uma proposta que já existe.
+\end{enumerate}
+Nos cinco primeiros, a escolha foi discutida e aceite pela equipa e ficou escrita nos pressupostos e decisões no fim de
+\texttt{TotalPorPessoa.dfy}. O sexto é uma simplificação assumida do modelo, registada no mesmo sítio.
+
+\paragraph{Requisitos sem cláusula.} Algumas partes do UC-02 não têm nenhuma cláusula, por decisão. A leitura das ofertas
+nos sites dos fornecedores, e a deteção de que um preço mudou ou de que uma oferta deixou de se poder ler, cabem ao ator
+secundário, que é um sistema externo. O transporte até ao aeroporto (2b, US-29) é da Release~2. Trocar uma opção por
+outra, em 4b, faz-se cortando uma e juntando outra, e a mudança de datas do *a pertence ao UC-01 (F3). O que os passos~3
+e~5 descrevem sobre o ecrã (o preço de cada opção, os extras, o total pronto a partilhar) não é modelado à parte, porque
+já decorre das cláusulas sobre os valores guardados. Os avisos ao grupo quando um preço sobe (US-08 crit.~1 e 3) estão
+na F2.
 
 \subsection{F2. Decisão do grupo}\label{sec:rast-f2}
 \porfazer{G2, Gonçalo}{Tabela de F2, lida a partir de \texttt{DecisaoGrupo.dfy}.}
 
 \subsection{F3. Limites da viagem}\label{sec:rast-f3}
-A Tabela~\ref{tab:rast-f3}, no Apêndice~\ref{ap:rast-f3}, traduz as 36 cláusulas de \texttt{LimitesViagem.dfy} e as três
-condições do invariante de classe. Para cada uma dá o significado em linguagem natural e o requisito da Entrega~2 de
-onde vem, ou seja, a história de utilizador, com o critério de aceitação (crit.~$n$), e o passo ou extensão do UC-01. As cláusulas que não vêm de nenhuma história são associadas à parte do
-UC-01 que as exige (pré-condição, garantia mínima ou nota). As duas histórias do UC-01, a US-02 e a US-28, têm cláusulas
-para os dois critérios de aceitação.
+A Tabela~\ref{tab:rast-f3}, no Apêndice~\ref{ap:rast-f3}, cobre as 36 cláusulas de \texttt{LimitesViagem.dfy} e as três
+condições do seu invariante de classe. Cada linha explica a cláusula por palavras e liga-a ao passo ou extensão do
+UC-01 e, quando existe, ao critério de aceitação da história correspondente. As cláusulas sem história ligam-se à
+pré-condição, à garantia mínima ou às notas do UC-01. A US-02 e a US-28, as duas histórias deste caso de uso, têm
+cláusulas para os dois critérios de aceitação. O critério~1 da US-02 só fica coberto em parte, porque o Dafny guarda o
+limite e compara cada opção com ele, mas não modela o que aparece no ecrã.
 
-\paragraph{Funções e predicados.} Não entram na tabela porque não impõem nada, apenas definem os termos que as cláusulas
-usam. Alguns, porém, traduzem diretamente um requisito. Um limite só é válido se for maior que 0\,€ (US-02) e uma janela
-só é válida se o início não for depois do fim (US-28). Uma opção está fora da janela se alguma das suas datas estiver
-fora, e os dias do início e do fim contam como dentro (US-28 crit.~2). Sem limite, a comparação dá sempre «sem limite»,
-o que é a garantia mínima do UC-01. Sem janela, nenhuma opção está fora.
+\paragraph{Funções e predicados.} Os predicados de \texttt{LimitesViagem.dfy} servem de vocabulário aos contratos e, por
+isso, também não têm linha própria na tabela. Vários correspondem diretamente a regras da Entrega~2.
+\texttt{LimiteValido} exige um limite acima de 0\,€ (US-02) e \texttt{JanelaValida} uma janela cujo início não passa do
+fim (US-28). \texttt{ForaDaJanela} considera uma opção fora quando pelo menos uma das suas datas cai fora da janela, e
+conta os dias do início e do fim como dentro (cenário do *a). \texttt{CompararComLimite} devolve «sem limite» quando a
+viagem não tem limite, que é a garantia mínima do UC-01, e \texttt{ForaDasDatas} não assinala nenhuma opção enquanto não
+houver janela.
 
-\paragraph{Verificação de consistência.} A maioria das cláusulas diz o mesmo que o requisito de onde vem. Em cinco
-pontos, porém, a especificação formal decide o que a Entrega~2 deixa em aberto.
+\paragraph{Verificação de consistência.} Comparadas com o UC-01, as cláusulas dizem quase sempre o que o requisito pede.
+As exceções são cinco casos que a Entrega~2 não resolvia e que a especificação teve de fixar.
 \begin{enumerate}
   \item \textbf{Um limite de 0\,€ não é um limite.} A US-02 e o UC-01 só dão o exemplo de 300\,€ e não dizem o que
   acontece com um valor nulo. O modelo recusa-o e mantém o limite anterior.
@@ -47,13 +92,13 @@ pontos, porém, a especificação formal decide o que a Entrega~2 deixa em abert
   aviso da US-28 acontecem quando se junta uma opção, mas a nota~4 do UC-01 diz que juntar uma opção pertence a
   «Adicionar uma oferta por ligação».
 \end{enumerate}
-Os quatro primeiros pontos são lacunas da Entrega~2 que a especificação formal tornou visíveis. A resposta veio da
-equipa e está na Secção~\ref{sec:spec-f3}, os pontos 3 e 4 nas «Decisões de especificação» e os pontos 1 e 2 na
-descrição dos contratos e dos predicados.
+Nos quatro primeiros casos, a decisão foi da equipa e está registada na Secção~\ref{sec:spec-f3}, os casos 3 e 4 nas
+«Decisões de especificação» e os casos 1 e 2 na descrição dos contratos e dos predicados. O quinto não é uma lacuna, mas
+uma escolha sobre onde arrumar o método no modelo.
 
-\paragraph{Requisitos sem cláusula.} Ficam de fora, de propósito, os requisitos que não dependem do estado do sistema ou
-que pertencem a outra funcionalidade. São eles o que acontece fora do Roamly (o grupo dar as suas condições na conversa,
-que é o gatilho, e a mudança de datas que dispara o *a), a leitura da oferta a partir da ligação (US-04), a escolha do
-destino, «o que não se dispensa» (nota~3 do UC-01) e o aviso de que o total passa o limite por pessoa (UC-02, 4b), que
-é da F1. Da garantia de sucesso, a F3 cobre a comparação de cada opção com o limite e com a janela, e a comparação do
-total com o limite fica também para a F1.
+\paragraph{Requisitos sem cláusula.} Há partes do UC-01 que nenhuma cláusula cobre, e isso é intencional. Umas acontecem
+fora do Roamly, como o grupo dar as suas condições na conversa (o gatilho) ou a mudança de datas que dispara o *a.
+Outras pertencem a outros casos de uso ou a outra funcionalidade, como a leitura da oferta a partir da ligação, a
+escolha do destino e o aviso de que o total passa o limite (UC-02, 4b), que é da F1. «O que não se dispensa» também fica
+de fora, pelas razões da nota~3 do UC-01. Da garantia de sucesso, a F3 trata a comparação de cada opção com o limite e
+com a janela, e deixa para a F1 a comparação do total.
