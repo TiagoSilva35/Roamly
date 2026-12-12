@@ -127,4 +127,191 @@
 \input{seccoes/06-reflexao-ia}
 \input{seccoes/07-conclusao}
 
+\clearpage
+\begin{appendices}
+
+%==========================================================
+\section{Tabelas de rastreabilidade inversa}\label{ap:rast}
+
+Este apêndice tem as tabelas completas da Secção~\ref{sec:rastreabilidade}: uma linha por cláusula
+(\texttt{requires}, \texttt{ensures}, \texttt{invariant}), com o código exato, o tipo, o significado em linguagem
+natural e o requisito original da Entrega~2. A análise de cada tabela (consistência e requisitos sem cláusula) está no
+corpo do relatório.
+
+\subsection{F1. Total por pessoa}\label{ap:rast-f1}
+\porfazer{J2, José}{Tabela de F1, no mesmo formato da Tabela~\ref{tab:rast-f2}.}
+
+\subsection{F2. Decisão do grupo}\label{ap:rast-f2}
+
+
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{1.5cm}%
+>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+\caption{Rastreabilidade inversa de F2 (\texttt{DecisaoGrupo.dfy}).}\label{tab:rast-f2}\\
+\toprule
+\textbf{Cláusula Dafny} & \textbf{Tipo} & \textbf{Significado em linguagem natural} & \textbf{Requisito original} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Cláusula Dafny} & \textbf{Tipo} & \textbf{Significado em linguagem natural} & \textbf{Requisito original} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+%---------------------------------------------------------- invariante de classe
+\multicolumn{4}{@{}l}{\textit{Invariante de classe \texttt{Valid()}, exigido e garantido por todos os métodos}} \\*
+l.\,332: \lstinline`organizador in membros` & Invariant &
+O organizador é um dos membros do grupo. &
+UC-04, pré-condição («O organizador sabe quem vai»). \\
+l.\,334: \lstinline`inicioProposto <= fimProposto` & Invariant &
+As datas propostas formam um intervalo válido. &
+US-15 crit.~1 («datas propostas»); UC-04, passo 3. \\
+l.\,336--337: \lstinline`disponibilidades.Keys <= Respondentes()`, \lstinline`opinioes.Keys <= Respondentes()` & Invariant &
+Só têm datas e opiniões guardadas os membros que têm de responder: ninguém de fora do grupo e não o organizador. &
+US-15, US-16 («Como membro do grupo»); UC-04, ator secundário. \\
+l.\,339: \lstinline`forall m :: m in opinioes ==> opinioes[m].versao <= versao` & Invariant &
+Cada opinião guardada foi dada à versão atual da proposta ou a uma anterior. &
+US-14 crit.~2; UC-04, *a, *b e garantia mínima. \\
+l.\,341: \lstinline`forall m :: m in opinioes ==> forall i :: i in opinioes[m].porItem ==> i < |itens|` & Invariant &
+Só há opiniões sobre itens que existem na proposta. &
+US-16 crit.~1; UC-04, passo 4. \\
+l.\,343: \lstinline`forall m :: m in disponibilidades ==> DisponibilidadeValida(disponibilidades[m])` & Invariant &
+As datas alternativas guardadas têm início antes do fim. &
+US-15 crit.~2; UC-04, 3a. \\
+l.\,345--346: \lstinline`!partilhada ==> abertaPor == {} && disponibilidades == map[] && opinioes == map[] && decisao.None? && resumos == []` & Invariant &
+Antes de a proposta ser partilhada, ninguém a abriu, respondeu ou recebeu resumo, e não há decisão. &
+US-15 e US-16 crit.~1 («Dado que recebi a proposta»); UC-04, passo 1. \\
+l.\,348: \lstinline`abertaPor <= membros` & Invariant &
+Só membros do grupo podem ter aberto a proposta. &
+US-14 crit.~3; UC-04, 2a. \\
+l.\,350--351: \lstinline`decisao.Some? ==> decisao.value.versao <= versao && forall i :: i in decisao.value.itens ==> i < |itens|` & Invariant &
+A decisão registada é de uma versão que existiu e refere-se a itens da proposta. &
+US-18 crit.~1 («junto dos itens a que se refere»); UC-04, passo 7. \\
+l.\,353: \lstinline`forall k :: 0 <= k < |avisos| ==> avisos[k].item < |itens|` & Invariant &
+Cada aviso de subida de preço refere-se a um item da proposta. &
+US-08 crit.~1; UC-04, *b. \\
+%---------------------------------------------------------- lemas
+\multicolumn{4}{@{}l}{\textit{Lemas que exprimem requisitos}} \\*
+l.\,421: \lstinline`i in Divergencias() <==> exists m :: m in opinioes && Rejeita(m, i)` & Ensures (lema) &
+Um item está em divergência se e só se algum membro, na versão atual, diz que não o aceita. &
+US-16 crit.~2; UC-04, passo 5 e 4a. \\
+l.\,431--432: \lstinline`requires forall m, i :: !Rejeita(m, i)`, \lstinline`ensures Divergencias() == {}` & Requires, ensures (lema) &
+Se ninguém rejeita nenhum item, não há divergências. &
+US-16 crit.~2; UC-04, passo 5. \\
+l.\,462--463: \lstinline`forall a, b :: a in membros && b in membros ==> VistaDe(a) == VistaDe(b)`, \lstinline`forall a :: a in membros ==> VistaDe(a).versao == versao` & Ensures (lema) &
+Dois membros quaisquer veem a mesma proposta, e é a versão atual. &
+UC-04, garantia mínima; US-14 crit.~1 e 2. \\
+%---------------------------------------------------------- construtor e passo 1
+\multicolumn{4}{@{}l}{\textit{Construtor e partilha (passo 1)}} \\*
+l.\,497--498: \lstinline`requires org in grupo`, \lstinline`requires inicio <= fim` & Requires &
+Só se cria uma proposta com um organizador que pertence ao grupo e com datas que formam um intervalo. &
+UC-04, pré-condições. \\
+l.\,501--503: \lstinline`versao == 0 && !partilhada`, \lstinline`disponibilidades == map[] && opinioes == map[]`, \lstinline`decisao == None` & Ensures &
+A proposta começa ainda não partilhada, sem respostas e sem decisão. &
+UC-04, pré-condições e gatilho. \\
+l.\,527, 529: \lstinline`ensures partilhada`, \lstinline`ensures itens == old(itens) && versao == old(versao)` & Ensures &
+Depois de partilhar, a proposta está partilhada; partilhar não altera os itens nem cria versão nova. &
+US-14 crit.~1; UC-04, passos 1 e 2. \\
+%---------------------------------------------------------- 2a
+\multicolumn{4}{@{}l}{\textit{Abrir a proposta e enviar um resumo (2a)}} \\*
+l.\,537: \lstinline`requires Valid() && partilhada && m in membros` & Requires &
+Um membro só abre uma proposta já partilhada. &
+US-14 crit.~3; UC-04, 2a. \\
+l.\,540, 543: \lstinline`abertaPor == old(abertaPor) + {m}`, \lstinline`Faltam() == old(Faltam())` & Ensures &
+O membro passa a constar entre quem abriu a proposta, mas abrir não é responder: quem falta não muda. &
+US-14 crit.~3, US-31 crit.~1; UC-04, 2a. \\
+l.\,552: \lstinline`requires Valid() && partilhada && m in Respondentes()` & Requires &
+Só se envia resumo a quem tem de responder, depois de a proposta ser partilhada. &
+US-14 crit.~3; UC-04, 2a. \\
+l.\,556: \lstinline`ensures r == Resumo(m, versao, TotalPorPessoa())` & Ensures &
+O resumo é para esse membro, é da versão atual e leva o total por pessoa dessa versão. &
+US-14 crit.~3 («um resumo com o total por pessoa»); UC-04, 2a. \\
+l.\,559: \lstinline`ensures Faltam() == old(Faltam())` & Ensures &
+Enviar o resumo não altera quem falta: o membro continua em falta. &
+US-31 crit.~1; UC-04, 2a («continua a aparecer em falta»). \\
+%---------------------------------------------------------- passo 3, 3a
+\multicolumn{4}{@{}l}{\textit{Indicar as datas (passo 3, 3a)}} \\*
+l.\,577: \lstinline`ok <==> partilhada && m in Respondentes() && DisponibilidadeValida(d)` & Ensures &
+A indicação de datas é aceite se e só se a proposta já foi partilhada, quem responde tem de responder e as datas alternativas formam um intervalo. &
+US-15 crit.~1 e 2; UC-04, passo 3 e 3a. \\
+l.\,579--580: \lstinline`ok ==> disponibilidades == old(disponibilidades)[m := d]`, \lstinline`!ok ==> disponibilidades == old(disponibilidades)` & Ensures &
+Se for aceite, fica guardada a disponibilidade desse membro, junto do seu nome, e só a dele muda; se não, nada muda. &
+US-15 crit.~1 e 2, US-31 crit.~2; UC-04, 3a. \\
+l.\,582: \lstinline`PropostaInalterada() && opinioes == old(opinioes) && RegistosInalterados()` & Ensures &
+Indicar outras datas não altera a proposta. Como as datas propostas são \texttt{const} (l.\,287--288), nenhum método as muda. &
+US-31 crit.~2 («para decidir se refaço a pesquisa»); UC-04, 3a. \\
+%---------------------------------------------------------- passo 4, 4a
+\multicolumn{4}{@{}l}{\textit{Dar opinião sobre cada item (passo 4, 4a)}} \\*
+l.\,598: \lstinline`requires Valid() && i < |itens|` & Requires &
+A opinião é sobre um item que existe na proposta. &
+US-16 crit.~1; UC-04, passo 4. \\
+l.\,601: \lstinline`ensures ok <==> partilhada && m in Respondentes()` & Ensures &
+A opinião é aceite se e só se a proposta já foi partilhada e quem responde tem de responder. &
+US-16 crit.~1; UC-04, passo 4. \\
+l.\,602--603: \lstinline`ok ==> opinioes == old(opinioes)[m := Opinioes(versao, (if old(OpinioesAtuais(m)) then old(opinioes[m].porItem) else map[])[i := aceita])]` & Ensures &
+A opinião fica guardada com a versão atual. Se o membro já tinha respondido a esta versão, acrescenta-se ou substitui-se a opinião sobre esse item; se só tinha respostas a uma versão anterior, começa uma resposta nova. &
+US-16 crit.~1 e 2; UC-04, passo 4, 4a e *a. \\
+%---------------------------------------------------------- passos 6, 7
+\multicolumn{4}{@{}l}{\textit{Registar a decisão (passos 6 e 7, 6a, 6b)}} \\*
+l.\,621: \lstinline`requires forall i :: i in refs ==> i < |itens|` & Requires &
+A decisão refere-se a itens da proposta. &
+US-18 crit.~1; UC-04, passo 7. \\
+l.\,626: \lstinline`ensures ok <==> partilhada && quem == organizador` & Ensures &
+Só o organizador regista a decisão, e só depois de partilhar; não se exige que todos tenham respondido. &
+US-18 crit.~1 e 2; UC-04, passo 6, 6a e 6b. \\
+l.\,628: \lstinline`ok ==> decisao == Some(Decisao(versao, texto, refs)) && DecisaoAtual()` & Ensures &
+A decisão fica guardada com o texto, os itens a que se refere e a versão atual. &
+US-18 crit.~1; UC-04, passo 7 e garantia de sucesso. \\
+l.\,632, 634: \lstinline`PropostaInalterada() && RespostasInalteradas()`, \lstinline`Faltam() == old(Faltam())` & Ensures &
+Registar a decisão não altera a proposta, as respostas nem quem falta. &
+US-18 crit.~2; UC-04, 6b. \\
+%---------------------------------------------------------- *a, corte, *b
+\multicolumn{4}{@{}l}{\textit{Alterar ou cortar um item e subida de preço (*a, *b)}} \\*
+l.\,652--653: \lstinline`itens == old(itens)[i := novo]`, \lstinline`versao == old(versao) + 1` & Ensures &
+Alterar um item substitui só esse item e cria uma versão nova da proposta. &
+US-14 crit.~2; UC-04, *a. \\
+l.\,655: \lstinline`TotalPorPessoa() + ValorNoTotal(old(itens)[i]) == old(TotalPorPessoa()) + ValorNoTotal(novo)` & Ensures &
+O total muda exatamente pela diferença entre o valor novo e o antigo desse item. &
+US-14 crit.~2; UC-04, *a («com o novo total por pessoa»). \\
+l.\,657: \lstinline`RespostasInalteradas() && RegistosInalterados()` & Ensures &
+As datas e as opiniões já dadas ficam guardadas quando a proposta muda. &
+UC-04, garantia mínima. \\
+l.\,659--660: \lstinline`Faltam() == Respondentes()`, \lstinline`forall m :: !Aceita(m)` & Ensures &
+Depois de uma alteração, todos voltam a faltar e ninguém aceita a versão nova. &
+US-14 crit.~2, US-31 crit.~1; UC-04, *a (ver consistência). \\
+l.\,675--676: \lstinline`itens == old(itens)[i := old(itens)[i].(cortado := true, motivoCorte := motivo)]`, \lstinline`|itens| == |old(itens)|` & Ensures &
+Cortar marca o item como cortado e guarda o motivo; o item não sai da proposta. &
+US-10 crit.~1 («continua visível como cortada»); UC-04, passo 2. \\
+l.\,678: \lstinline`TotalPorPessoa() + ValorNoTotal(old(itens)[i]) == old(TotalPorPessoa())` & Ensures &
+Cortar tira do total exatamente o valor do item. &
+US-10 crit.~1; UC-04, passo 2. \\
+l.\,690: \lstinline`requires novoPreco > itens[i].precoPorPessoa` & Requires &
+A operação só trata subidas de preço. &
+US-08 crit.~1; UC-04, *b. \\
+l.\,696: \lstinline`avisos == old(avisos) + [SubidaDePreco(i, novoPreco - old(itens)[i].precoPorPessoa)]` & Ensures &
+Fica um aviso novo, só com o item e o valor da subida; como faz parte do que todos os membros veem, todos são avisados. &
+US-08 crit.~1 e 3; UC-04, *b. \\
+l.\,699--701: \lstinline`!old(itens)[i].cortado ==> TotalPorPessoa() == old(TotalPorPessoa()) + (novoPreco - old(itens)[i].precoPorPessoa)`, \lstinline`old(itens)[i].cortado ==> TotalPorPessoa() == old(TotalPorPessoa())` & Ensures &
+O total sobe exatamente o valor da subida se o item contar; se estiver cortado, o total não muda. &
+UC-04, *b («o total por pessoa é atualizado»). \\
+l.\,694, 703, 705: \lstinline`versao == old(versao) + 1`, \lstinline`RespostasInalteradas()`, \lstinline`Faltam() == Respondentes()` & Ensures &
+Uma subida cria uma versão nova: as respostas ficam guardadas, mas todos voltam a faltar. &
+UC-04, *b com *a e garantia mínima. \\
+%---------------------------------------------------------- implementação do total
+\multicolumn{4}{@{}l}{\textit{Cálculo do total}} \\*
+l.\,717: \lstinline`ensures total == TotalPorPessoa()` & Ensures &
+O total calculado é igual ao total especificado. &
+US-14 crit.~1 e 3; UC-04, passo 2 e 2a. \\
+l.\,723--724: \lstinline`invariant 0 <= k <= |itens|`, \lstinline`invariant total == Soma(itens[..k])` & Invariant (ciclo) &
+A cada passo do ciclo, \texttt{total} é a soma dos itens já percorridos. &
+O mesmo que a linha anterior; só serve para a provar. \\
+\end{longtable}
+}
+
+\subsection{F3. Limites da viagem}\label{ap:rast-f3}
+\porfazer{J3, José}{Tabela de F3, no mesmo formato da Tabela~\ref{tab:rast-f2}.}
+
+\end{appendices}
+
 \end{document}
