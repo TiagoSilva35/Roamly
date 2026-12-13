@@ -1,4 +1,161 @@
-\section{F3. Limites da viagem}\label{ap:rast-f3}
+\section{Apêndices}\label{sec:apendices}
+
+\subsection{F1. Total por pessoa}\label{ap:rast-f1}
+
+{\small
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{1.5cm}%
+>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{3.3cm}@{}}
+\caption{Rastreabilidade inversa de F1 (\texttt{TotalPorPessoa.dfy}).}\label{tab:rast-f1}\\
+\toprule
+\textbf{Cláusula Dafny} & \textbf{Tipo} & \textbf{Significado em linguagem natural} & \textbf{Requisito original} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Cláusula Dafny} & \textbf{Tipo} & \textbf{Significado em linguagem natural} & \textbf{Requisito original} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+%---------------------------------------------------------- invariante de classe
+\multicolumn{4}{@{}l}{\textit{Invariante de classe \texttt{Valid()}, exigido por todos os métodos e garantido pelos que mudam a proposta}} \\*
+l.\,303: \lstinline`totalPorPessoa == Soma(opcoes)` & Invariant &
+O total que a proposta mostra é sempre a soma do valor das opções (preço com extras conhecidos, ou 0 se a opção está
+cortada). Nunca fica desatualizado. &
+US-09 crit.~1; UC-02, passos 2 e 5, *a e garantia mínima. \\
+l.\,305: \lstinline`LimiteValido(limite)` & Invariant &
+Se a proposta tem limite por pessoa, esse limite é maior que 0\,€. &
+US-02; UC-02, passo 4 (o limite vem do UC-01). \\
+%---------------------------------------------------------- lemas
+\multicolumn{4}{@{}l}{\textit{Lemas que exprimem requisitos}} \\*
+l.\,249: \lstinline`Soma(s + [o]) == Soma(s) + ValorNoTotal(o)` & Ensures (lema) &
+Juntar uma opção soma ao total exatamente o valor dessa opção. &
+US-09 crit.~1; UC-02, passos 1 e 2. \\
+l.\,258--259: \lstinline`requires i < |s|`, \lstinline`Soma(s[i := novo]) + ValorNoTotal(s[i]) == Soma(s) + ValorNoTotal(novo)` &
+Requires, ensures (lema) &
+Trocar uma opção muda o total exatamente pela diferença entre o valor novo e o antigo. &
+US-09 crit.~1, US-10; UC-02, *a e *b. \\
+l.\,274--275: \lstinline`requires i < |s|`, \lstinline`ValorNoTotal(s[i]) <= Soma(s)` & Requires, ensures (lema) &
+O valor de cada opção está contido no total. &
+UC-02, garantia mínima («nenhum custo conhecido fica fora do total»). \\
+%---------------------------------------------------------- construtor
+\multicolumn{4}{@{}l}{\textit{Construtor}} \\*
+l.\,334: \lstinline`requires LimiteValido(lim)` & Requires &
+Só se cria a proposta com um limite válido ou sem limite. &
+UC-02, pré-condições (o limite vem do UC-01 e pode ainda não existir, 4a). \\
+l.\,336: \lstinline`opcoes == [] && limite == lim && totalPorPessoa == 0` & Ensures &
+A proposta começa sem opções, com o limite da viagem e com o total a 0\,€. &
+UC-02, pré-condições. \\
+%---------------------------------------------------------- passo 1
+\multicolumn{4}{@{}l}{\textit{Escolher uma opção (passo 1)}} \\*
+l.\,350: \lstinline`opcoes == old(opcoes) + [o]` & Ensures &
+A opção escolhida entra na proposta e as que já lá estavam não mudam. &
+US-09 crit.~1; UC-02, passo 1. \\
+l.\,352: \lstinline`totalPorPessoa == old(totalPorPessoa) + ValorNoTotal(o)` & Ensures &
+O total sobe exatamente o valor da opção, com os extras conhecidos. Uma opção com extras por confirmar também conta. &
+US-06 crit.~1 e 2; UC-02, passo 2 e 2a. \\
+%---------------------------------------------------------- passos 2 e 3, passo 5
+\multicolumn{4}{@{}l}{\textit{Ver o total (passos 2, 3 e 5)}} \\*
+l.\,364: \lstinline`total == TotalPorPessoa()` & Ensures &
+O total que o organizador vê é a soma das opções escolhidas. &
+US-09 crit.~1 («num só sítio»); UC-02, passos 2 e 3. \\
+l.\,366: \lstinline`forall i :: 0 <= i < |opcoes| && !opcoes[i].cortada ==> PrecoFinal(opcoes[i]) <= total` & Ensures &
+Nenhuma opção que conta fica fora do total: o preço final de cada uma está incluído. &
+US-06 crit.~1; UC-02, garantia mínima. \\
+l.\,380: \lstinline`total == TotalPorPessoa() && total == totalPorPessoa` & Ensures &
+Recalcular o total de raiz dá o mesmo que o total guardado na proposta. &
+UC-02, passo 5 («o total fica na proposta, atualizado»). \\
+%---------------------------------------------------------- passo 4, 4a, 4b
+\multicolumn{4}{@{}l}{\textit{Comparar com o limite (passo 4, 4a, 4b)}} \\*
+l.\,403: \lstinline`aviso <==> PassaLimite(TotalPorPessoa(), limite)` & Ensures &
+O organizador é avisado se e só se há limite e o total é maior do que ele. Um total igual ao limite cabe. &
+US-09 crit.~2; UC-02, passo 4 e 4b (ver consistência). \\
+l.\,404: \lstinline`semLimite <==> limite.SemLimite?` & Ensures &
+O organizador é lembrado de que não há limite se e só se a viagem não tem limite. &
+US-02 crit.~2; UC-02, 4a. \\
+l.\,405: \lstinline`semLimite ==> !aviso` & Ensures &
+Sem limite, nunca há aviso de que o total passou o limite. &
+UC-02, 4a («mostra o total por pessoa sem o comparar»). \\
+%---------------------------------------------------------- 2a
+\multicolumn{4}{@{}l}{\textit{Extras por confirmar (2a)}} \\*
+l.\,416: \lstinline`assinaladas == ExtrasPorConfirmar()` & Ensures &
+As opções assinaladas com extras por confirmar são exatamente as que contam para o total e têm extras por confirmar. &
+US-06 crit.~2; UC-02, 2a e garantia mínima (ver consistência). \\
+%---------------------------------------------------------- *a
+\multicolumn{4}{@{}l}{\textit{O preço de uma opção muda (*a)}} \\*
+l.\,442: \lstinline`opcoes == old(opcoes)[i := old(opcoes)[i].(preco := novoPreco, desatualizada := false)]` & Ensures &
+Só muda o preço base dessa opção, que deixa de estar assinalada como desatualizada. O resto da proposta fica igual. &
+UC-02, *a e *c (ver consistência). \\
+l.\,444--445: \lstinline`totalPorPessoa + ValorNoTotal(old(opcoes)[i]) == old(totalPorPessoa) + ValorNoTotal(opcoes[i])` & Ensures &
+O total muda exatamente pela diferença de preço. &
+US-09 crit.~1; UC-02, *a («atualiza sozinho o total por pessoa»). \\
+l.\,447: \lstinline`old(opcoes)[i].cortada ==> totalPorPessoa == old(totalPorPessoa)` & Ensures &
+Se a opção está cortada, mudar o seu preço não muda o total. &
+US-10 crit.~1; UC-02, *a com *b (ver consistência). \\
+l.\,449: \lstinline`aviso <==> PassaLimite(TotalPorPessoa(), limite)` & Ensures &
+Depois de atualizar o total, volta a compará-lo com o limite e avisa se o passar. &
+US-09 crit.~2; UC-02, *a («volta a compará-lo com o limite») e 4b. \\
+%---------------------------------------------------------- *c
+\multicolumn{4}{@{}l}{\textit{Uma oferta deixa de poder ser lida (*c)}} \\*
+l.\,470: \lstinline`opcoes == old(opcoes)[i := old(opcoes)[i].(desatualizada := true)]` & Ensures &
+A opção fica assinalada como desatualizada. O preço e os extras ficam com o último valor conhecido. &
+US-08 crit.~2; UC-02, *c. \\
+l.\,471: \lstinline`totalPorPessoa == old(totalPorPessoa)` & Ensures &
+O total não muda. &
+UC-02, *c («mantém o último preço conhecido»). \\
+l.\,481: \lstinline`assinaladas == Desatualizadas()` & Ensures &
+As opções assinaladas como desatualizadas são exatamente as que contam para o total e não puderam ser lidas. &
+US-08 crit.~2; UC-02, *c («indica que pode estar desatualizado»). \\
+%---------------------------------------------------------- *b cortar
+\multicolumn{4}{@{}l}{\textit{Cortar um item (*b)}} \\*
+l.\,506: \lstinline`ok <==> !old(opcoes)[i].cortada` & Ensures &
+Cortar é aceite se e só se a opção ainda não está cortada. &
+US-10 crit.~1; UC-02, *b (ver consistência). \\
+l.\,508: \lstinline`|opcoes| == |old(opcoes)|` & Ensures &
+Cortar não tira a opção da proposta. &
+US-10 crit.~1 («continua visível como cortada»); UC-02, *b e garantia mínima («um item cortado não se perde»). \\
+l.\,510: \lstinline`ok ==> opcoes == old(opcoes)[i := old(opcoes)[i].(cortada := true)]` & Ensures &
+Se o corte for aceite, a opção fica marcada como cortada e o resto da proposta fica igual. &
+US-10 crit.~1; UC-02, *b. \\
+l.\,511: \lstinline`ok ==> totalPorPessoa + PrecoFinal(old(opcoes)[i]) == old(totalPorPessoa)` & Ensures &
+Se o corte for aceite, o total desce exatamente o preço final da opção. &
+US-10 crit.~1 (322\,€ passam a 294\,€); UC-02, *b. \\
+l.\,513: \lstinline`!ok ==> opcoes == old(opcoes) && totalPorPessoa == old(totalPorPessoa)` & Ensures &
+Se o corte for recusado, nada muda. &
+UC-02, garantia mínima. \\
+%---------------------------------------------------------- *b repor
+\multicolumn{4}{@{}l}{\textit{Repor um item cortado (*b)}} \\*
+l.\,534: \lstinline`ok <==> old(opcoes)[i].cortada` & Ensures &
+Repor é aceite se e só se a opção está cortada. &
+US-10 crit.~2; UC-02, *b (ver consistência). \\
+l.\,535--536: \lstinline`|opcoes| == |old(opcoes)|`, \lstinline`ok ==> opcoes == old(opcoes)[i := old(opcoes)[i].(cortada := false)]` & Ensures &
+Se for aceite, a opção volta a contar e nenhuma outra opção muda. &
+US-10 crit.~2; UC-02, *b. \\
+l.\,537: \lstinline`ok ==> totalPorPessoa == old(totalPorPessoa) + PrecoFinal(old(opcoes)[i])` & Ensures &
+Se for aceite, o total sobe exatamente o preço final da opção. &
+US-10 crit.~2 («o total volta ao valor anterior»); UC-02, *b (ver consistência). \\
+l.\,538: \lstinline`!ok ==> opcoes == old(opcoes) && totalPorPessoa == old(totalPorPessoa)` & Ensures &
+Se for recusado, nada muda. &
+UC-02, garantia mínima. \\
+%---------------------------------------------------------- índices e prova
+\multicolumn{4}{@{}l}{\textit{Condições técnicas e cláusulas de prova}} \\*
+l.\,437, 466, 503, 531: \lstinline`i < |opcoes|` & Requires &
+Mudar o preço, marcar como ilegível, cortar e repor só se aplicam a uma opção que existe na proposta. &
+Nenhum: garante só que a opção existe. \\
+l.\,370: \lstinline`ensures PrecoFinal(opcoes[i]) <= total` & Ensures (prova) &
+Passo intermédio da prova da linha 366, opção a opção. &
+Nenhum: só serve para provar a linha 366. \\
+l.\,386--387, 422--423, 487--488: \lstinline`0 <= k <= |opcoes|`, \lstinline`total == Soma(opcoes[..k])`,
+\lstinline`assinaladas == set i | 0 <= i < k && !opcoes[i].cortada && opcoes[i].extrasPorConfirmar`,
+\lstinline`assinaladas == set i | 0 <= i < k && !opcoes[i].cortada && opcoes[i].desatualizada` & Invariant (ciclo) &
+A cada passo dos ciclos, o total parcial e as opções assinaladas correspondem às opções já percorridas. &
+Nenhum: só servem para provar as linhas 380, 416 e 481. \\
+\end{longtable}
+}
+
+
+
+
+\subsection{F3. Limites da viagem}\label{ap:rast-f3}
 
 {\small
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{1.5cm}%
