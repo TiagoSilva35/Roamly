@@ -3,12 +3,20 @@
 
 \subsection{O que mudou na nossa compreensão do projeto}\label{sec:conc-mudou}
 
-\porfazer{G3, Gonçalo}{Reflexão final sobre o projeto ao longo das três entregas e, sobretudo, o que a especificação
-formal mostrou que os casos de uso e os cenários BDD deixavam ambíguo (p.\,ex., o que é exatamente «o total», o que
-acontece às respostas quando a proposta muda). Partir da conclusão da Entrega~2.}
+Partimos da ideia de um agente de IA que planeia sozinho uma viagem. A Entrega~1 mostrou que o problema está sobretudo
+em saber quanto a viagem custa de facto, em coordenar o grupo e em confiar no que a IA sugere. A Entrega~2 mostrou que a
+viagem não se planeia de uma só vez: é refeita sempre que uma condição muda e volta a ser mostrada ao grupo. Nesta
+entrega, ao especificar formalmente as partes mais críticas, percebemos que os casos de uso e os cenários BDD, embora
+claros para quem os lê, deixavam por decidir muitos casos que só aparecem quando se tem de pensar logicamente sobre a
+implementação.
 
 \subsection{Questões em aberto sobre a abordagem formal}\label{sec:conc-questoes}
 
-\porfazer{G3, Gonçalo}{Preocupações e perguntas que ficam sobre adotar uma abordagem formal nos componentes críticos:
-custo e esforço, o que fica fora da prova (sites dos fornecedores, interface, concorrência entre membros), como manter os
-contratos alinhados com os requisitos quando estes mudam, e as questões em aberto das entregas anteriores que continuam.}
+\begin{itemize}
+  \item \textbf{O que fica fora da prova.} As garantias provadas valem para o que o \projeto{} controla. Tudo o que
+  depende de sistemas externos, como os sites dos fornecedores, fica fora, e é daí que depende o valor prático dessas
+  garantias.
+  \item \textbf{Contratos e requisitos.} O verificador prova que o código cumpre os contratos, mas não que os contratos
+  dizem o que o utilizador precisa. As ambiguidades que a IA assinalou foram resolvidas pela equipa, mas outras podem
+  ter passado sem ser assinaladas. Esta revisão humana tem de ser refeita sempre que os requisitos mudam.
+\end{itemize}

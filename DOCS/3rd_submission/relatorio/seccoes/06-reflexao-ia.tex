@@ -19,11 +19,11 @@ contratos dizem o que o caso de uso pede.
 %----------------------------------------------------------
 \subsection{Contratos sugeridos pela IA que não verificaram}\label{sec:ia-falha}
 
-Na primeira execução, o código gerado para a F2 deu \textit{«67 verified, 4 errors»} e o da F3 \textit{«27 verified, 11
-errors»}. Os 15 erros são de quatro tipos: falta de uma ajuda à prova (uma testemunha para um \texttt{exists}, o
+Na primeira execução, o código gerado para a F1 deu um erro, o da F2 deu \textit{«67 verified, 4 errors»} e o da F3 \textit{«27 verified, 11
+errors»}. Os 16 erros são de quatro tipos: falta de uma ajuda à prova (uma testemunha para um \texttt{exists}, o
 desdobrar de uma função recursiva; 4 erros), contratos fracos demais (3), tipos e limites de índices (4) e uma regra da
-semântica do Dafny que a IA não conhecia (4 erros com a mesma causa). Mostramos um caso em detalhe e resumimos outros dois; a lista completa, com o erro e a correção de cada um, está em
-\texttt{AI\_log/tiago/2026-12-10-dafny-f2-f3.md}.
+semântica do Dafny que a IA não conhecia (5 erros: 4 com a mesma causa na F3 e 1 na F1). Mostramos dois casos em detalhe e resumimos outros dois; a lista completa, com o erro e a correção de cada um, está em
+\texttt{AI\_log/tiago/2026-12-10-dafny-f2-f3.md} e \texttt{AI\_log/gon\c{c}alo/dafny-total-por-pessoa.md}.
 
 \paragraph{Caso 1 (F3): um ciclo dentro de um método que modifica o objeto.} A IA escreveu o ciclo que junta as opções
 que ficam fora da nova janela de datas dentro de \texttt{DefinirJanela}, um método com \texttt{modifies this}. O contrato
@@ -94,6 +94,24 @@ implementação é que não deixava prová-lo. Havia duas correções: repetir n
 tirar o ciclo para um método estático sem \texttt{modifies}, cujo contrato diz exatamente o que devolve. Escolhemos a
 segunda: o método novo é a versão executável de \texttt{ForaDasDatas()} e pode ser verificado à parte.
 
+\paragraph{Caso 2 (F1): \texttt{old} no código que se executa.} Em \texttt{MudarPreco} (UC-02 *a), a IA calculou o
+novo total no corpo do método a partir do valor antigo da opção, escrito com \texttt{old}:
+
+\begin{lstlisting}[caption={F1: sugestão da IA e correção},label={lst:ia-f1}]
+// Sugestão da IA
+totalPorPessoa := totalPorPessoa - ValorNoTotal(old(opcoes)[i]) + ValorNoTotal(nova);
+
+// Correção: guardar o valor antigo antes de trocar a opção
+var valorAntigo := ValorNoTotal(opcoes[i]);
+opcoes := opcoes[i := nova];
+totalPorPessoa := totalPorPessoa - valorAntigo + ValorNoTotal(nova);
+\end{lstlisting}
+
+O Dafny recusou o ficheiro antes de verificar: \textit{«old expressions are allowed only in specification and ghost
+contexts»}. \textbf{Porquê.} \texttt{old} refere-se ao estado no início do método e só pode ser usado na especificação,
+por exemplo nas pós-condições; o programa que se executa não guarda esse estado. Depois da correção, o ficheiro
+verificou sem mais ajudas à prova.
+
 \paragraph{Outros casos.} \textbf{(F2) Um contrato que verifica mas é fraco demais.} O método auxiliar dos cenários
 que faz um membro aceitar tudo tinha um contrato que verificava, mas não dizia \emph{exatamente} que opiniões ficavam
 guardadas; uma implementação que guardasse também «não aceito» sobre o item cortado cumpria-o, e o cenário principal
@@ -117,11 +135,8 @@ são perguntas reais sobre o domínio que os casos de uso não respondem: o avis
 janela ou só as que acabaram de sair? Uma resposta parcial conta como «respondeu»? Uma decisão registada antes de uma
 subida de preço continua válida? \textbf{A equipa respondeu a todas, e as respostas ficaram registadas como decisões.}
 
-\paragraph{Onde errou.} (1) Os erros da Secção~\ref{sec:ia-falha}: dos 15 erros, nenhum fazia o programa calcular
+\paragraph{Onde errou.} (1) Os erros da Secção~\ref{sec:ia-falha}: dos 16 erros, nenhum fazia o programa calcular
 algo errado; eram provas incompletas, contratos fracos demais ou código que o verificador não conseguia acompanhar. A IA escreve contratos plausíveis mas tende a dizer só o que
 o método muda, não o que fica igual nem o que fica \emph{exatamente} guardado. (2) Inventou valores que o BDD não dá
 (preços dos itens, motivo do corte); estão marcados como pressupostos nos ficheiros e não afetam os contratos, só os
 cenários.
-
-\porfazer{Jo2, João}{Rever esta secção e acrescentar o caso da F1 quando o \textit{AI log} do Gonçalo (G1) tiver uma
-sugestão que não verificou.}
