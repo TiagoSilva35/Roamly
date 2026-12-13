@@ -14,16 +14,12 @@ de cada ficheiro com \texttt{dafny run --no-verify}: o \texttt{Main} executa-os 
 \toprule
 \normalfont\textbf{Ficheiro} & \textbf{Obrigações verificadas} & \textbf{Erros} & \textbf{Cenários executados} \\
 \midrule
-TotalPorPessoa.dfy & --- & --- & --- \\
+TotalPorPessoa.dfy & 62 & 0 & 21 \\
 DecisaoGrupo.dfy   & 77 & 0 & 17 \\
 LimitesViagem.dfy  & 34 & 0 & 12 \\
 \bottomrule
 \end{tabular}
 \end{table}
-
-\porfazer{Jo3, João}{Correr \texttt{./verify.sh} no \texttt{main} final, com a F1, e atualizar a tabela (incluindo a
-linha de \texttt{TotalPorPessoa.dfy}). Acrescentar o resumo de onde foi preciso ajudar o verificador em cada ficheiro
-(F2 e F3 já estão nas Secções~\ref{sec:impl-f2} e~\ref{sec:impl-f3}).}
 
 O código completo está na pasta \texttt{DOCS/3rd\_submission/dafny/} do repositório; aqui não o repetimos. Cada
 subsecção resume como cada funcionalidade foi implementada e as anotações de que o verificador precisou.

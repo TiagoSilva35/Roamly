@@ -11,6 +11,7 @@
 *.synctex.gz
 *.lof
 *.lot
+*.lol
 
 # dafny run / translate output
 DOCS/3rd_submission/dafny/obj/
