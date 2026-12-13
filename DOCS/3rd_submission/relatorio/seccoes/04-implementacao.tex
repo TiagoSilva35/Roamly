@@ -31,8 +31,41 @@ subsecção resume como cada funcionalidade foi implementada e as anotações de
 %----------------------------------------------------------
 \subsection{F1. Total por pessoa}\label{sec:impl-f1}
 
-\porfazer{G1, Gonçalo}{Implementação verificada de F1 e os invariantes de ciclo / lemas que foram precisos (p.\,ex., a
-soma de uma sequência com um item a menos), em texto, como na F2 e na F3: sem listagem de código.}
+\paragraph{Implementação.} O total por pessoa é um campo da \texttt{Proposta}, e o invariante garante que é sempre
+igual à soma das opções (\texttt{totalPorPessoa == Soma(opcoes)}). Por isso, cada método que muda uma opção atualiza o
+total pela diferença: \texttt{AdicionarOpcao} soma o valor da opção nova; \texttt{MudarPreco}, \texttt{CortarOpcao} e
+\texttt{ReporOpcao} trocam uma opção e corrigem o total pela diferença entre o valor antigo e o novo;
+\texttt{MarcarIlegivel} só muda o sinal de desatualizada e não toca no total. Cortar e repor devolvem \texttt{ok} e,
+quando a ação é recusada (cortar o que já está cortado, repor o que não está), nada muda. \texttt{RecalcularTotal}
+percorre as opções e calcula o total de raiz, para confirmar que o total guardado é o da soma.
+\texttt{AssinalarExtrasPorConfirmar} e \texttt{AssinalarDesatualizadas} percorrem as opções uma vez e juntam as que
+contam e têm o sinal.
+
+\paragraph{Onde foi preciso ajudar o verificador.} (1) Como \texttt{Soma} é recursiva e tira o último elemento, o
+verificador não liga sozinho a soma de uma sequência à do seu prefixo. Foram precisos três lemas, provados por indução:
+\texttt{SomaAcrescentar} (juntar uma opção no fim soma o seu valor), \texttt{SomaComItemTrocado} (trocar uma opção muda
+a soma pela diferença, escrito com somas dos dois lados para não haver subtração de naturais) e \texttt{ValorNaSoma}
+(o valor de cada opção está contido na soma, que dá a garantia mínima em \texttt{ConsultarTotal}). (2) Os invariantes
+dos três ciclos: em \texttt{RecalcularTotal}, \texttt{total} é a soma do prefixo já percorrido, com duas asserções sobre
+fatias de sequência; nos dois métodos de assinalar, o conjunto tem exatamente as opções já vistas que cumprem a regra.
+(3) Em \texttt{MudarPreco}, o valor antigo da opção é guardado numa variável antes da troca, porque \texttt{old(\dots)}
+só pode ser usado nos contratos e não no código executável.
+
+\paragraph{Os contratos não são vazios.} Para confirmar que as pós-condições dizem alguma coisa, estragámos a
+implementação de propósito, uma cópia de cada vez: \texttt{AdicionarOpcao} a somar só o preço base, sem os extras;
+\texttt{CortarOpcao} sem tirar a opção do total; \texttt{VerificarLimite} a avisar quando o total é igual ao limite;
+\texttt{MudarPreco} sem retirar o sinal de desatualizada; \texttt{MarcarIlegivel} a apagar o preço; e
+\texttt{AssinalarExtrasPorConfirmar} a assinalar também as opções cortadas. Em todos os casos o verificador falha.
+
+{\sloppy\paragraph{Cenários verificados.} Os 21 cenários estão no fim do ficheiro como métodos \textit{Dado}/\-\textit{Quando}/\-\textit{Então},
+cada «Então» com um \texttt{assert}, com os valores do BDD e da entrevista (limite de 300\,€ por pessoa, bagagem de
+porão de 34\,€, visita à mina de sal de 28\,€). Cobrem o passo principal (294\,€ cabem no limite, a bagagem entra no
+total), 2a, 4a, 4b (303\,€), *a (o voo sobe 19\,€ e o total passa a 313\,€), *b (cortar a mina passa de 322\,€ para
+294\,€, e repô-la volta ao anterior), *c, as duas ordens de um corte e de uma subida e de uma leitura e de uma subida, e,
+para cada caso positivo, um negativo ou de limite: um total igual ao limite cabe, um voo sem extras soma só o preço,
+cortar duas vezes e repor o que não está cortado são recusados, subir o preço de uma opção cortada não muda o total, e
+uma opção cortada não é assinalada. O verificador prova cada \texttt{assert} só a partir dos contratos, sem olhar para
+os corpos dos métodos.\par}
 
 %----------------------------------------------------------
 \subsection{F2. Decisão do grupo}\label{sec:impl-f2}
